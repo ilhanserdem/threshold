@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THRESHOLD — A Molecular Self-Portrait</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Mono:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#09080c;--gold:#c8a96e;--text:#e8e2d4;--dim:#635a50;--panel:rgba(9,8,12,.92);--border:rgba(200,169,110,.14);}
+html{height:100%;scroll-behavior:smooth;}
+body{font-family:'Cormorant Garamond',Georgia,serif;color:var(--text);background:var(--bg);overflow-x:hidden;overflow-y:auto;min-height:100%;opacity:0;transition:opacity 2s ease;}
+body.detail-open{overflow-y:hidden;}
+
+/* ── LOADER ── */
+#loader{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 1.2s ease;}
+#loader.out{opacity:0;pointer-events:none;}
+.loader-ring{width:60px;height:60px;border:1px solid rgba(200,169,110,.12);border-top:1px solid var(--gold);border-radius:50%;animation:spin 1.2s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loader-text{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.52em;color:var(--gold);opacity:.4;text-transform:uppercase;margin-top:22px;}
+
+/* ── CANVAS ── */
+#c{position:fixed;top:0;left:0;width:100%;height:100%;display:block;z-index:0;transition:opacity 1.2s ease;}
+body.scrolled #c{opacity:.05;}
+
+/* ── INTRO SECTION ── */
+#s-intro{height:100vh;height:100dvh;position:relative;z-index:1;background:transparent;}
+
+/* ── GALLERY UI (fixed) ── */
+#gallery{position:fixed;inset:0;pointer-events:none;transition:opacity .65s ease;z-index:10;}
+#gallery.out{opacity:0;pointer-events:none;}
+body.scrolled #gallery,body.scrolled #labels,body.scrolled #detail,body.scrolled #back,body.scrolled #nav{opacity:0!important;pointer-events:none!important;transition:opacity .4s;}
+#g-header{position:absolute;top:0;left:0;padding:38px 48px;}
+.g-eyebrow{font-family:'Space Mono',monospace;font-size:8.5px;letter-spacing:.42em;color:var(--gold);opacity:.65;text-transform:uppercase;margin-bottom:10px;}
+.g-title{font-size:60px;font-weight:300;letter-spacing:.08em;line-height:1;}
+.g-sub{font-size:14px;font-style:italic;font-weight:300;color:var(--dim);margin-top:9px;letter-spacing:.04em;}
+#g-footer{position:absolute;bottom:0;left:0;right:0;padding:30px;text-align:center;}
+.g-hint{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.35em;color:var(--dim);text-transform:uppercase;}
+
+/* ── SCROLL HINT ── */
+#scroll-hint{position:absolute;bottom:44px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;z-index:15;animation:fadeUp 1s ease 2.2s both;}
+.sh-text{font-family:'Space Mono',monospace;font-size:7px;letter-spacing:.42em;color:var(--gold);opacity:.5;text-transform:uppercase;}
+.sh-line{width:1px;height:38px;background:linear-gradient(to bottom,var(--gold),transparent);animation:linePulse 2s ease-in-out infinite;}
+@keyframes fadeUp{from{opacity:0;transform:translateX(-50%) translateY(14px);}to{opacity:1;transform:translateX(-50%) translateY(0);}}
+@keyframes linePulse{0%,100%{opacity:.3;transform:scaleY(.5);transform-origin:top;}50%{opacity:.9;transform:scaleY(1);}}
+
+/* ── LABELS ── */
+#labels{position:fixed;inset:0;pointer-events:none;z-index:10;}
+.lbl{position:absolute;transform:translate(-50%,0);pointer-events:all;cursor:pointer;text-align:center;transition:opacity .5s;}
+.lbl.out{opacity:0;pointer-events:none;}
+.lbl .roman{display:block;font-family:'Space Mono',monospace;font-size:7px;letter-spacing:.52em;color:var(--gold);opacity:.5;margin-bottom:6px;}
+.lbl .lname{display:block;font-size:15px;font-weight:400;letter-spacing:.04em;color:var(--text);transition:color .2s;}
+.lbl .ldesc{display:block;font-size:10px;font-style:italic;color:var(--dim);margin-top:3px;font-weight:300;}
+.lbl:hover .lname{color:var(--gold);}
+
+/* ── DETAIL PANEL ── */
+#detail{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;z-index:10;}
+#detail.in{opacity:1;pointer-events:all;}
+#back{position:fixed;top:38px;left:48px;background:none;border:1px solid var(--border);color:var(--gold);font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.36em;padding:12px 20px;cursor:pointer;text-transform:uppercase;transition:all .2s;pointer-events:all;z-index:11;}
+#back:hover{background:var(--gold);color:var(--bg);}
+#panel{position:fixed;right:0;top:0;bottom:0;width:38%;background:var(--panel);backdrop-filter:blur(28px);border-left:1px solid var(--border);padding:80px 52px 52px;overflow-y:auto;transform:translateX(102%);transition:transform .7s cubic-bezier(.25,.1,.25,1);display:flex;flex-direction:column;z-index:10;}
+#detail.in #panel{transform:translateX(0);}
+.p-roman{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.52em;color:var(--gold);opacity:.55;text-transform:uppercase;margin-bottom:20px;}
+.p-name{font-size:50px;font-weight:300;line-height:1;letter-spacing:.02em;margin-bottom:9px;}
+.p-formula{font-family:'Space Mono',monospace;font-size:13px;color:var(--gold);letter-spacing:.08em;margin-bottom:22px;}
+.p-desc{font-size:17px;font-style:italic;font-weight:300;color:var(--dim);margin-bottom:38px;letter-spacing:.04em;}
+.divider{width:36px;height:1px;background:var(--border);margin-bottom:28px;}
+.data-row{display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;border-bottom:1px solid rgba(200,169,110,.07);}
+.data-row:first-of-type{border-top:1px solid rgba(200,169,110,.07);}
+.dl{font-family:'Space Mono',monospace;font-size:7px;letter-spacing:.32em;color:var(--dim);text-transform:uppercase;}
+.dv{font-family:'Space Mono',monospace;font-size:11px;color:var(--text);}
+.p-iupac{font-family:'Space Mono',monospace;font-size:7.5px;color:var(--dim);line-height:1.8;margin:28px 0;word-break:break-all;opacity:.65;}
+.p-note{font-size:16px;font-weight:300;line-height:1.85;color:rgba(232,226,212,.72);font-style:italic;flex:1;}
+#nav{position:fixed;bottom:38px;left:0;width:62%;display:flex;justify-content:center;gap:22px;pointer-events:all;z-index:11;}
+.nbtn{background:none;border:1px solid var(--border);color:var(--gold);width:46px;height:46px;cursor:pointer;font-size:19px;transition:all .2s;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;}
+.nbtn:hover{background:var(--gold);color:var(--bg);}
+
+/* ── STORY SECTIONS ── */
+.ms{position:relative;z-index:2;background:var(--bg);min-height:100vh;display:flex;align-items:center;overflow:hidden;border-top:1px solid rgba(200,169,110,.08);}
+.ms::after{content:'';position:absolute;top:0;left:8%;right:8%;height:1px;background:linear-gradient(90deg,transparent,rgba(200,169,110,.18),transparent);}
+.ms-inner{width:100%;max-width:1320px;margin:0 auto;padding:96px 80px;display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;}
+.ms.rev .ms-inner{direction:rtl;}
+.ms.rev .ms-text,.ms.rev .ms-vis{direction:ltr;}
+.ms-text{opacity:0;transform:translateY(36px);transition:opacity .9s ease .15s,transform .9s ease .15s;}
+.ms.vis .ms-text{opacity:1;transform:translateY(0);}
+.ms-num{font-family:'Space Mono',monospace;font-size:7.5px;letter-spacing:.52em;color:var(--gold);opacity:.45;text-transform:uppercase;margin-bottom:18px;display:block;}
+.ms-name{font-size:clamp(36px,5.8vw,88px);font-weight:300;letter-spacing:.04em;line-height:.88;margin-bottom:14px;}
+.ms-fml{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.1em;color:var(--gold);opacity:.65;margin-bottom:8px;}
+.ms-dsc{font-size:13px;font-style:italic;color:var(--dim);letter-spacing:.08em;margin-bottom:42px;}
+.ms-note{font-size:18px;line-height:1.9;font-weight:300;color:rgba(232,226,212,.68);font-style:italic;margin-bottom:44px;}
+.ms-strip{display:flex;gap:44px;flex-wrap:wrap;}
+.ms-di{display:flex;flex-direction:column;gap:5px;}
+.ms-dlbl{font-family:'Space Mono',monospace;font-size:6.5px;letter-spacing:.4em;color:var(--dim);text-transform:uppercase;}
+.ms-dval{font-family:'Space Mono',monospace;font-size:13px;color:var(--text);}
+.ms-vis{display:flex;align-items:center;justify-content:center;padding:32px;position:relative;}
+.ms-vis svg{width:100%;max-width:360px;height:auto;opacity:0;transform:scale(.82) rotate(-6deg);transition:opacity 1.1s ease .35s,transform 1.1s cubic-bezier(.34,1.4,.64,1) .35s;}
+.ms.vis .ms-vis svg{opacity:.88;transform:scale(1) rotate(0);}
+.ms-glow{position:absolute;width:300px;height:300px;border-radius:50%;opacity:0;transition:opacity 1.6s ease .5s;pointer-events:none;}
+.ms.vis .ms-glow{opacity:1;}
+
+/* ── DATASET SECTION ── */
+#s-data{position:relative;z-index:2;background:var(--bg);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:96px 40px 80px;border-top:1px solid rgba(200,169,110,.2);}
+.data-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;width:100%;max-width:1160px;margin-top:48px;}
+.data-col{display:flex;flex-direction:column;gap:3px;opacity:0;transform:translateY(28px);transition:opacity .8s ease,transform .8s ease;}
+#s-data.vis .data-col{opacity:1;transform:translateY(0);}
+.data-col-head{font-family:'Space Mono',monospace;font-size:7px;letter-spacing:.3em;color:var(--gold);text-transform:uppercase;text-align:center;padding:14px 6px;border:1px solid rgba(200,169,110,.1);background:rgba(200,169,110,.03);}
+.data-cell{font-family:'Space Mono',monospace;font-size:9px;color:var(--text);text-align:center;padding:11px 6px;border:1px solid rgba(200,169,110,.05);position:relative;overflow:hidden;transition:background .3s;}
+.data-cell::before{content:'';position:absolute;bottom:0;left:0;right:0;height:0%;transition:height 1.2s ease;pointer-events:none;}
+#s-data.vis .data-cell::before{height:var(--bar,0%);}
+.data-cell:hover{background:rgba(200,169,110,.06);}
+.data-cell .cell-label{display:block;font-size:6.5px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;margin-bottom:5px;}
+.thresh-bar{position:relative;height:80px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;}
+.thresh-fill{width:100%;position:absolute;bottom:0;left:0;right:0;transition:height 1.8s cubic-bezier(.22,1,.36,1);height:0%;}
+#s-data.vis .thresh-fill{height:var(--h,10%);}
+.thresh-val{position:relative;z-index:1;font-size:10px;font-weight:600;}
+.data-source{font-family:'Space Mono',monospace;font-size:7px;letter-spacing:.38em;color:var(--dim);text-transform:uppercase;margin-top:48px;text-align:center;max-width:700px;line-height:2.2;}
+.data-source a{color:var(--gold);text-decoration:none;border-bottom:1px solid rgba(200,169,110,.2);transition:border-color .2s;}
+.data-source a:hover{border-color:var(--gold);}
+.data-narrative{font-size:16px;font-style:italic;font-weight:300;color:rgba(232,226,212,.55);text-align:center;max-width:620px;line-height:1.9;margin-top:36px;letter-spacing:.03em;}
+
+/* ── ARTWORK SECTION ── */
+#s-art{position:relative;z-index:2;background:var(--bg);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:96px 40px 80px;border-top:1px solid rgba(200,169,110,.2);}
+.art-ey{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.48em;color:var(--gold);opacity:.55;text-transform:uppercase;margin-bottom:18px;text-align:center;}
+.art-ttl{font-size:clamp(32px,5vw,76px);font-weight:300;letter-spacing:.08em;text-align:center;margin-bottom:10px;line-height:1;}
+.art-sub{font-size:15px;font-style:italic;color:var(--dim);text-align:center;margin-bottom:56px;letter-spacing:.05em;}
+#art-c{display:block;width:100%;max-width:1160px;height:490px;border:1px solid var(--border);cursor:crosshair;touch-action:none;}
+.art-leg{display:flex;flex-wrap:wrap;gap:16px 36px;justify-content:center;margin-top:36px;max-width:860px;}
+.art-li{display:flex;align-items:center;gap:8px;cursor:pointer;opacity:.7;transition:opacity .3s;}
+.art-li:hover,.art-li.active{opacity:1;}
+.art-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;transition:transform .3s;}
+.art-li.active .art-dot{transform:scale(1.6);}
+.art-ln{font-family:'Space Mono',monospace;font-size:8.5px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase;transition:color .3s;}
+.art-li.active .art-ln{color:var(--text);}
+.art-cap{font-size:14px;font-style:italic;color:var(--dim);text-align:center;margin-top:48px;max-width:580px;line-height:1.85;letter-spacing:.04em;}
+.art-controls{display:flex;gap:16px;align-items:center;margin-top:24px;}
+.art-btn{background:none;border:1px solid var(--border);color:var(--gold);font-family:'Space Mono',monospace;font-size:7px;letter-spacing:.32em;padding:9px 18px;cursor:pointer;text-transform:uppercase;transition:all .2s;}
+.art-btn:hover,.art-btn.active{background:var(--gold);color:var(--bg);}
+
+/* ── BOTTLE SECTION ── */
+#s-bottle{position:relative;z-index:2;background:var(--bg);min-height:72vh;display:flex;flex-direction:column;align-items:center;padding:96px 40px 72px;border-top:1px solid rgba(200,169,110,.22);}
+#bottle-c{display:block;width:100%;max-width:920px;height:560px;cursor:crosshair;touch-action:none;}
+.bottle-hint{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.44em;color:var(--gold);opacity:.3;text-transform:uppercase;margin-top:28px;transition:opacity .5s;text-align:center;}
+.bottle-hint.active{opacity:.75;}
+#sound-toggle{position:absolute;top:28px;right:28px;background:none;border:1px solid var(--border);color:var(--gold);font-family:'Space Mono',monospace;font-size:7px;letter-spacing:.32em;padding:9px 16px;cursor:pointer;text-transform:uppercase;transition:all .2s;z-index:3;}
+#sound-toggle:hover,#sound-toggle.active{background:rgba(200,169,110,.12);}
+
+/* ── FOOTER ── */
+#s-foot{position:relative;z-index:2;background:var(--bg);padding:52px 80px;text-align:center;border-top:1px solid var(--border);}
+.ft{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.38em;color:var(--gold);opacity:.3;text-transform:uppercase;}
+
+/* ── MISC ── */
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border);}
+#intro-line{position:fixed;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);animation:scanl 3s ease .8s both;z-index:5;}
+@keyframes scanl{0%{bottom:0;opacity:.6;}100%{bottom:100%;opacity:0;}}
+
+/* ═══════════════════════════════════════════════════
+   MOBILE RESPONSIVE
+   ═══════════════════════════════════════════════════ */
+@media(max-width:1024px){
+  #panel{width:52%;}
+}
+@media(max-width:768px){
+  /* Gallery header */
+  #g-header{padding:24px 24px;}
+  .g-title{font-size:36px;}
+  .g-eyebrow{font-size:7px;letter-spacing:.3em;}
+  .g-sub{font-size:12px;}
+  .g-hint{font-size:7px;display:none;}
+
+  /* Detail panel full screen */
+  #panel{width:100%;padding:72px 28px 36px;}
+  .p-name{font-size:34px;}
+  .p-formula{font-size:11px;}
+  .p-desc{font-size:14px;margin-bottom:24px;}
+  .p-note{font-size:14px;line-height:1.75;}
+  #back{top:20px;left:20px;padding:10px 16px;font-size:7px;}
+  #nav{width:100%;bottom:20px;gap:14px;}
+  .nbtn{width:40px;height:40px;font-size:16px;}
+
+  /* Labels smaller */
+  .lbl .lname{font-size:11px;}
+  .lbl .ldesc{font-size:8px;}
+  .lbl .roman{font-size:6px;}
+
+  /* Story sections */
+  .ms-inner{grid-template-columns:1fr;gap:36px;padding:60px 24px;}
+  .ms.rev .ms-inner{direction:ltr;}
+  .ms-name{font-size:clamp(32px,10vw,52px);}
+  .ms-note{font-size:15px;line-height:1.75;margin-bottom:28px;}
+  .ms-strip{gap:24px;}
+  .ms-vis{padding:16px;order:-1;}
+  .ms-vis svg{max-width:220px;}
+  .ms-glow{width:180px;height:180px;}
+
+  /* Data section */
+  .data-grid{grid-template-columns:repeat(4,1fr);gap:2px;}
+  .data-col:nth-child(n+5){margin-top:12px;}
+  .data-col-head{font-size:6px;padding:10px 4px;}
+  .data-cell{font-size:8px;padding:8px 4px;}
+
+  /* Artwork */
+  #art-c{height:320px;}
+  .art-cap{font-size:12px;margin-top:32px;}
+  .art-controls{flex-wrap:wrap;justify-content:center;}
+
+  /* Bottle */
+  #bottle-c{height:400px;}
+  .bottle-hint{font-size:7px;}
+  #sound-toggle{top:16px;right:16px;font-size:6px;padding:7px 12px;}
+
+  /* General */
+  #s-art,#s-data,#s-bottle{padding:64px 20px 56px;}
+  .art-ttl{letter-spacing:.04em;}
+  .art-sub{font-size:12px;margin-bottom:36px;}
+  #s-foot{padding:36px 24px;}
+  .ft{font-size:7px;letter-spacing:.28em;}
+}
+@media(max-width:480px){
+  .g-title{font-size:28px;}
+  #g-header{padding:18px 16px;}
+  .data-grid{grid-template-columns:repeat(3,1fr);}
+  .ms-inner{padding:44px 18px;}
+  .ms-name{font-size:clamp(28px,9vw,42px);}
+  .ms-note{font-size:14px;}
+  #art-c{height:250px;}
+  #bottle-c{height:320px;}
+  .art-leg{gap:10px 20px;}
+  .art-ln{font-size:7px;}
+  #panel{padding:64px 20px 28px;}
+  .p-name{font-size:28px;}
+  .data-narrative{font-size:13px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ── LOADER ── -->
+<div id="loader"><div class="loader-ring"></div><div class="loader-text">Distilling</div></div>
+
+<canvas id="c"></canvas>
+<div id="intro-line"></div>
+
+<!-- ── INTRO ── -->
+<section id="s-intro">
+  <div id="gallery">
+    <div id="g-header">
+      <div class="g-eyebrow">A Molecular Self-Portrait · Pyrfume × Leffingwell Database</div>
+      <div class="g-title">THRESHOLD</div>
+      <div class="g-sub">Seven molecules that define an identity</div>
+    </div>
+    <div id="g-footer"><div class="g-hint">Click any molecule to examine · ← → to navigate</div></div>
+  </div>
+  <div id="labels"></div>
+  <div id="detail">
+    <button id="back">← Return</button>
+    <div id="panel">
+      <div id="p-roman" class="p-roman"></div>
+      <div id="p-name" class="p-name"></div>
+      <div id="p-formula" class="p-formula"></div>
+      <div id="p-desc" class="p-desc"></div>
+      <div class="divider"></div>
+      <div class="data-row"><span class="dl">CAS Number</span><span class="dv" id="p-cas"></span></div>
+      <div class="data-row"><span class="dl">Molecular Formula</span><span class="dv" id="p-frow"></span></div>
+      <div class="data-row"><span class="dl">Odor Threshold</span><span class="dv" id="p-thresh"></span></div>
+      <div class="p-iupac" id="p-iupac"></div>
+      <div class="p-note" id="p-note"></div>
+    </div>
+  </div>
+  <div id="nav"><button class="nbtn" id="prev">←</button><button class="nbtn" id="next">→</button></div>
+  <div id="scroll-hint"><div class="sh-text">Scroll</div><div class="sh-line"></div></div>
+</section>
+
+<!-- ── STORY (JS injected) ── -->
+<div id="stories"></div>
+
+<!-- ── DATASET MANIFESTO ── -->
+<section id="s-data">
+  <div class="art-ey">The Raw Material · Pyrfume × Leffingwell × PubChem</div>
+  <h2 class="art-ttl">DATASET<br>MANIFESTO</h2>
+  <p class="art-sub" style="max-width:560px;margin:0 auto 12px">The numbers behind the nose — seven molecules, quantified</p>
+  <div class="data-grid" id="data-grid"></div>
+  <div class="data-source">
+    Sources: <a href="https://pyrfume.org" target="_blank">Pyrfume Open Olfactory Database</a> ·
+    <a href="https://www.leffingwell.com" target="_blank">Leffingwell & Associates</a> ·
+    <a href="https://pubchem.ncbi.nlm.nih.gov" target="_blank">PubChem NIH</a>
+  </div>
+  <p class="data-narrative">Each row is a dimension of identity. The threshold — how little must exist before it is perceived — is the most intimate metric: a measure of what the body already knows how to find.</p>
+</section>
+
+<!-- ── ARTWORK ── -->
+<section id="s-art">
+  <div class="art-ey">Compound Synthesis · All Seven Specimens</div>
+  <h2 class="art-ttl">COMPOUND IDENTITY</h2>
+  <p class="art-sub">Your olfactory signature, rendered as waveform data</p>
+  <canvas id="art-c"></canvas>
+  <div class="art-leg" id="art-leg"></div>
+  <div class="art-controls">
+    <button class="art-btn" id="art-all">Show All</button>
+    <button class="art-btn" id="art-freeze">Freeze</button>
+  </div>
+  <p class="art-cap">Each waveform is one molecule. Amplitude reflects olfactory potency — how little the nose needs to perceive it. The lowest threshold leaves the deepest mark. Together, these seven signatures compose a self-portrait that predates language.</p>
+</section>
+
+<!-- ── BOTTLE ── -->
+<section id="s-bottle">
+  <button id="sound-toggle">♪ Sound Off</button>
+  <div class="art-ey">The Broken Vessel · Interactive Installation</div>
+  <h2 class="art-ttl" style="line-height:.88">WHAT CANNOT<br>BE CONTAINED</h2>
+  <p class="art-sub" style="max-width:520px;margin:0 auto 52px">A perfume bottle holds identity in suspension — until the pressure of what is inside exceeds what the vessel was designed to hold.</p>
+  <canvas id="bottle-c"></canvas>
+  <div class="bottle-hint" id="bottle-hint"></div>
+</section>
+
+<section id="s-foot">
+  <div class="ft">THRESHOLD · SHIFTA 2026 · Data Portrait · Pyrfume × Leffingwell × PubChem</div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============================================================ DATA */
+const ROMAN=['I','II','III','IV','V','VI','VII'];
+const MOLECULES=[
+  {name:'Linalool',iupac:'(3R)-3,7-dimethylocta-1,6-dien-3-ol',formula:'C\u2081\u2080H\u2081\u2088O',cas:'78-70-6',descriptor:'Lavender \u00b7 Floral \u00b7 Green',threshold:'0.8 ppb',tv:0.8,mw:154.25,bp:198,color:0xc8a96e,ch:'#c8a96e',
+   atoms:[{el:'C',x:0,y:0,z:0},{el:'C',x:1.5,y:.9,z:.2},{el:'C',x:1.5,y:-.9,z:-.2},{el:'C',x:3,y:1.5,z:.3},{el:'O',x:3,y:-1.5,z:-.3},{el:'C',x:4.5,y:.8,z:.2},{el:'C',x:4.5,y:-.8,z:-.2},{el:'C',x:6,y:0,z:0},{el:'C',x:7.5,y:0,z:0},{el:'C',x:8.3,y:1.2,z:.1},{el:'C',x:8.3,y:-1.2,z:-.1}],
+   bonds:[[0,1],[1,2],[2,0],[1,3],[2,4],[3,5],[4,6],[5,7],[6,7],[7,8],[8,9],[8,10]],
+   note:'Linalool is the smell of almost everything that blooms. It is present in over 200 plants, and the human nose has been calibrated to it for longer than civilization. I find it in the first hour of morning, before decisions have been made.'},
+  {name:'Eugenol',iupac:'2-methoxy-4-(prop-2-en-1-yl)phenol',formula:'C\u2081\u2080H\u2081\u2082O\u2082',cas:'97-53-0',descriptor:'Clove \u00b7 Spice \u00b7 Warm',threshold:'6 ppb',tv:6,mw:164.2,bp:254,color:0xc07840,ch:'#c07840',
+   atoms:[{el:'C',x:0,y:0,z:0},{el:'C',x:1.4,y:.8,z:0},{el:'C',x:1.4,y:-.8,z:0},{el:'C',x:2.8,y:1.4,z:0},{el:'C',x:2.8,y:-1.4,z:0},{el:'C',x:4.2,y:.8,z:0},{el:'O',x:4.2,y:-.8,z:0},{el:'O',x:5.6,y:1.4,z:.1},{el:'C',x:6.8,y:.6,z:.2},{el:'C',x:2.8,y:2.8,z:.1},{el:'C',x:4.2,y:3.4,z:.2}],
+   bonds:[[0,1],[1,2],[2,0],[1,3],[2,4],[3,5],[4,5],[5,6],[5,7],[7,8],[3,9],[9,10]],
+   note:'Eugenol carries spice markets, dental memories, and old kitchens. It is the molecule in clove oil that dentists once used as anesthetic — pain and warmth sharing the same formula. I reach for it in October.'},
+  {name:'Ambroxan',iupac:'(3aR,5aS,9aS,9bR)-3a,6,6,9a-tetramethyl-2,4,5,5a,7,8,9,9b-octahydro-1H-benzo[e][1]benzofuran',formula:'C\u2081\u2086H\u2082\u2088O',cas:'6790-58-5',descriptor:'Amber \u00b7 Skin \u00b7 Warm',threshold:'0.002 ppb',tv:0.002,mw:236.39,bp:285,color:0xc09830,ch:'#c09830',
+   atoms:[{el:'C',x:0,y:0,z:0},{el:'C',x:1.5,y:.5,z:.3},{el:'C',x:2.5,y:-.5,z:.2},{el:'C',x:2,y:-1.8,z:.1},{el:'C',x:.6,y:-2,z:0},{el:'C',x:-.4,y:-1,z:0},{el:'O',x:3.9,y:-.2,z:.4},{el:'C',x:4.7,y:.9,z:.5},{el:'C',x:4,y:2.1,z:.4},{el:'C',x:2.5,y:2.1,z:.3},{el:'C',x:1.6,y:1.6,z:.3},{el:'C',x:-1.8,y:-1,z:-.1},{el:'C',x:-.8,y:1.2,z:-.1},{el:'C',x:3.2,y:-3,z:.1},{el:'C',x:5.2,y:3.3,z:.5}],
+   bonds:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[2,6],[6,7],[7,8],[8,9],[9,10],[10,1],[10,0],[5,11],[0,12],[3,13],[7,14]],
+   note:'Ambroxan arrives before the room does. Its detection threshold is 0.002 ppb — so low the nose finds it at concentrations with no other sensory marker. It smells like yourself, but perfected. A warmth without a source.'},
+  {name:'Hedione',iupac:'methyl (1R,2S)-3-oxo-2-pentylcyclopentane-1-carboxylate',formula:'C\u2081\u2083H\u2082\u2082O\u2083',cas:'24851-98-7',descriptor:'Jasmine \u00b7 Transparent \u00b7 Airy',threshold:'7 ppb',tv:7,mw:226.31,bp:290,color:0x88a878,ch:'#88a878',
+   atoms:[{el:'C',x:0,y:0,z:0},{el:'C',x:1.5,y:.5,z:0},{el:'C',x:2,y:1.4,z:0},{el:'C',x:.8,y:2.1,z:0},{el:'C',x:-.4,y:1.3,z:0},{el:'O',x:3.3,y:1.5,z:0},{el:'C',x:.8,y:3.5,z:.2},{el:'O',x:2,y:4.1,z:.2},{el:'O',x:-.2,y:4.3,z:-.2},{el:'C',x:-.2,y:5.7,z:-.3},{el:'C',x:2.2,y:-1,z:.3},{el:'C',x:3.6,y:-.6,z:.5},{el:'C',x:4.8,y:-1.4,z:.7},{el:'C',x:6.2,y:-1,z:.9},{el:'C',x:7.3,y:-1.8,z:1.1}],
+   bonds:[[0,1],[1,2],[2,3],[3,4],[4,0],[2,5],[3,6],[6,7],[6,8],[8,9],[1,10],[10,11],[11,12],[12,13],[13,14]],
+   note:'Hedione is transparent air made visible. When Edmond Roudnitska added it to Eau Sauvage in 1966, he did not yet understand what he had found \u2014 only that it made everything else glow. An invisible architecture that makes rooms feel larger than they are.'},
+  {name:'Iso E Super',iupac:'1-(2,3,8,8-tetramethyl-1,2,3,4,5,6,7,8-octahydronaphthalenyl)ethan-1-one',formula:'C\u2081\u2084H\u2082\u2082O',cas:'54464-57-2',descriptor:'Cedar \u00b7 Woody \u00b7 Abstract',threshold:'18 ppb',tv:18,mw:206.32,bp:272,color:0x7898b8,ch:'#7898b8',
+   atoms:[{el:'C',x:0,y:0,z:0},{el:'C',x:1.5,y:0,z:0},{el:'C',x:2.2,y:1.3,z:0},{el:'C',x:1.5,y:2.5,z:.2},{el:'C',x:0,y:2.5,z:.2},{el:'C',x:-.7,y:1.3,z:.1},{el:'C',x:2.2,y:-1.3,z:.1},{el:'C',x:1.5,y:-2.5,z:0},{el:'C',x:0,y:-2.5,z:0},{el:'C',x:-.7,y:-1.3,z:0},{el:'C',x:3.6,y:1.3,z:-.2},{el:'O',x:4.4,y:2.3,z:-.3},{el:'C',x:4.2,y:0,z:-.3},{el:'C',x:-.7,y:3.8,z:.3},{el:'C',x:3.8,y:-1.2,z:.2}],
+   bonds:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,6],[6,7],[7,8],[8,9],[9,0],[2,10],[10,11],[10,12],[4,13],[6,14]],
+   note:'Iso E Super has almost no smell at the detection threshold. Or rather: it smells like nothing \u2014 a molecule that requires the nose to calibrate before it appears. At skin level it is almost telepathic, a cedar that is also a memory of cedar. The inside of a thought you cannot quite retrieve.'},
+  {name:'Galaxolide',iupac:'4,6,6,7,8,8-hexamethyl-1,3,4,6,7,8-hexahydroindeno[5,6-c]pyran',formula:'C\u2081\u2088H\u2082\u2086O',cas:'1222-05-5',descriptor:'Clean Musk \u00b7 Soft \u00b7 Intimate',threshold:'1.5 ppb',tv:1.5,mw:258.4,bp:310,color:0x9888c0,ch:'#9888c0',
+   atoms:[{el:'C',x:0,y:0,z:0},{el:'C',x:1.4,y:0,z:0},{el:'C',x:2.1,y:1.2,z:0},{el:'C',x:1.4,y:2.4,z:0},{el:'C',x:0,y:2.4,z:0},{el:'C',x:-.7,y:1.2,z:0},{el:'C',x:2.1,y:-1.2,z:0},{el:'C',x:3.5,y:-1.2,z:.2},{el:'C',x:3.5,y:1.2,z:.2},{el:'O',x:-2.1,y:1.2,z:0},{el:'C',x:-2.8,y:0,z:.2},{el:'C',x:-2.1,y:-1.2,z:0},{el:'C',x:-.7,y:-1.2,z:0},{el:'C',x:4.5,y:0,z:.3},{el:'C',x:-4.2,y:0,z:.3},{el:'C',x:0,y:3.8,z:0}],
+   bonds:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,6],[6,7],[7,8],[8,2],[5,9],[9,10],[10,11],[11,12],[12,0],[7,13],[10,14],[4,15]],
+   note:'Galaxolide is the smell of cleanliness itself \u2014 not soap, not laundry, but the baseline of skin that has been cared for. The Leffingwell database shows it appears in over 2,300 commercial fragrances. That is how much collective human culture has agreed, without ever meeting, to smell like this.'},
+  {name:'Khusimol',iupac:'(1S,4aR,8aS)-1,4a-dimethyl-7-propan-2-ylidene-2,3,4,5,6,8a-hexahydronaphthalen-1-ol',formula:'C\u2081\u2085H\u2082\u2086O',cas:'20126-76-5',descriptor:'Vetiver \u00b7 Earth \u00b7 Smoke',threshold:'0.5 ppb',tv:0.5,mw:222.37,bp:275,color:0x907040,ch:'#907040',
+   atoms:[{el:'C',x:0,y:0,z:0},{el:'C',x:1.5,y:0,z:0},{el:'C',x:2.2,y:1.3,z:-.3},{el:'C',x:1.5,y:2.5,z:-.1},{el:'C',x:0,y:2.5,z:0},{el:'C',x:-.7,y:1.3,z:.2},{el:'C',x:2.2,y:-1.3,z:.2},{el:'C',x:1.5,y:-2.6,z:0},{el:'C',x:0,y:-2.6,z:0},{el:'C',x:-.7,y:-1.4,z:.1},{el:'O',x:-.7,y:0,z:-1.3},{el:'C',x:3.6,y:1.3,z:-.6},{el:'C',x:4.4,y:2.3,z:-.9},{el:'C',x:4.3,y:.2,z:-.5},{el:'C',x:-.7,y:3.8,z:.2}],
+   bonds:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,6],[6,7],[7,8],[8,9],[9,0],[0,10],[2,11],[11,12],[11,13],[4,14]],
+   note:'Khusimol is the primary alcohol of vetiver \u2014 roots grown in Haiti, India, and Indonesia, extracted by steam distillation unchanged for centuries. Vetiver smells like rain beginning on dry earth. It smells like arriving somewhere. I use it to mark transitions: endings and beginnings, punctuation for places.'}
+];
+
+/* ============================================================ LOADER */
+window.addEventListener('load',()=>{
+  document.body.style.opacity='1';
+  setTimeout(()=>{
+    const ld=document.getElementById('loader');
+    ld.classList.add('out');
+    setTimeout(()=>ld.remove(),1200);
+  },1400);
+});
+
+/* ============================================================ SVG HELPER */
+function molSVG(mol, size, col) {
+  size = size||360;
+  const A = mol.atoms;
+  const p = A.map(a=>({el:a.el, x:a.x+a.z*.32, y:a.y-a.z*.22}));
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+  p.forEach(a=>{if(a.x<x0)x0=a.x;if(a.x>x1)x1=a.x;if(a.y<y0)y0=a.y;if(a.y>y1)y1=a.y;});
+  const rng=Math.max(x1-x0,y1-y0)||1, pad=46;
+  const sc=(size-2*pad)/rng, cx=(x0+x1)/2, cy=(y0+y1)/2;
+  const sx=a=>(a.x-cx)*sc+size/2;
+  const sy=a=>-(a.y-cy)*sc+size/2;
+  const id='g'+mol.cas.replace(/[^a-z0-9]/gi,'');
+  const AC={C:'rgba(154,143,128,.72)',O:'#e07848',N:'#5b8dd9',S:'#e8c840'};
+  const AR={C:5,O:7.5,N:6.5,S:8};
+  let s=`<svg viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg"><defs>`+
+    `<filter id="${id}f"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`+
+    `<radialGradient id="${id}g"><stop offset="0%" stop-color="${col}" stop-opacity=".1"/><stop offset="100%" stop-color="transparent" stop-opacity="0"/></radialGradient></defs>`;
+  s+=`<circle cx="${size/2}" cy="${size/2}" r="${size/2-8}" fill="url(#${id}g)"/>`;
+  mol.bonds.forEach(([i,j])=>{
+    s+=`<line x1="${sx(p[i]).toFixed(1)}" y1="${sy(p[i]).toFixed(1)}" x2="${sx(p[j]).toFixed(1)}" y2="${sy(p[j]).toFixed(1)}" stroke="${col}" stroke-width="1.3" stroke-opacity=".32"/>`;
+  });
+  p.forEach(a=>{
+    s+=`<circle cx="${sx(a).toFixed(1)}" cy="${sy(a).toFixed(1)}" r="${AR[a.el]||5}" fill="${AC[a.el]||AC.C}" filter="url(#${id}f)"/>`;
+  });
+  s+='</svg>';
+  return s;
+}
+
+/* ============================================================ BUILD STORY SECTIONS */
+const stories=document.getElementById('stories');
+MOLECULES.forEach((mol,i)=>{
+  const rev=i%2===1;
+  const sec=document.createElement('section');
+  sec.className='ms'+(rev?' rev':'');
+  sec.dataset.i=i;
+  sec.innerHTML=`<div class="ms-inner">
+    <div class="ms-text">
+      <span class="ms-num">Specimen ${ROMAN[i]} &nbsp;·&nbsp; ${mol.cas}</span>
+      <div class="ms-name" style="color:${mol.ch}">${mol.name}</div>
+      <div class="ms-fml">${mol.formula}</div>
+      <div class="ms-dsc">${mol.descriptor}</div>
+      <p class="ms-note">${mol.note}</p>
+      <div class="ms-strip">
+        <div class="ms-di"><span class="ms-dlbl">Odor Threshold</span><span class="ms-dval">${mol.threshold}</span></div>
+        <div class="ms-di"><span class="ms-dlbl">CAS Number</span><span class="ms-dval">${mol.cas}</span></div>
+        <div class="ms-di"><span class="ms-dlbl">Dataset</span><span class="ms-dval">Pyrfume / Leffingwell</span></div>
+      </div>
+    </div>
+    <div class="ms-vis">
+      <div class="ms-glow" style="background:radial-gradient(circle,${mol.ch}28 0%,transparent 70%)"></div>
+      ${molSVG(mol,360,mol.ch)}
+    </div>
+  </div>`;
+  stories.appendChild(sec);
+});
+
+/* ============================================================ BUILD DATASET GRID */
+(function(){
+  const grid=document.getElementById('data-grid');
+  const maxTv=Math.max(...MOLECULES.map(m=>m.tv));
+  const maxMw=Math.max(...MOLECULES.map(m=>m.mw));
+  const maxBp=Math.max(...MOLECULES.map(m=>m.bp));
+  const maxAt=Math.max(...MOLECULES.map(m=>m.atoms.length));
+  const fields=[
+    {label:'Name',key:'name',fmt:m=>m.name},
+    {label:'Formula',key:'formula',fmt:m=>m.formula},
+    {label:'Threshold',key:'tv',fmt:m=>m.threshold},
+    {label:'Mol. Weight',key:'mw',fmt:m=>m.mw+' g/mol'},
+    {label:'Boiling Pt.',key:'bp',fmt:m=>m.bp+'°C'},
+    {label:'Atoms',key:'atoms',fmt:m=>m.atoms.length},
+    {label:'Potency',key:'potency',fmt:m=>{const p=Math.log(1/m.tv);const pmin=Math.log(1/maxTv);const pmax=Math.log(1/.002);return ((p-pmin)/(pmax-pmin)*100).toFixed(0)+'%';}}
+  ];
+  MOLECULES.forEach((mol,mi)=>{
+    const col=document.createElement('div');
+    col.className='data-col';
+    col.style.transitionDelay=(mi*.1)+'s';
+    // Color header bar
+    col.innerHTML=`<div class="data-col-head" style="border-bottom:2px solid ${mol.ch}">${mol.name}</div>`;
+    // Threshold bar
+    const threshH=Math.max(8,Math.min(95,(1-mol.tv/maxTv)*95));
+    col.innerHTML+=`<div class="thresh-bar"><div class="thresh-fill" style="--h:${threshH}%;background:${mol.ch}18;border-top:1px solid ${mol.ch}55;"></div><span class="thresh-val" style="color:${mol.ch}">${mol.threshold}</span></div>`;
+    // Data cells
+    col.innerHTML+=`<div class="data-cell"><span class="cell-label">Formula</span>${mol.formula}</div>`;
+    col.innerHTML+=`<div class="data-cell"><span class="cell-label">MW</span>${mol.mw}</div>`;
+    col.innerHTML+=`<div class="data-cell"><span class="cell-label">BP</span>${mol.bp}°C</div>`;
+    col.innerHTML+=`<div class="data-cell"><span class="cell-label">Atoms</span>${mol.atoms.length}</div>`;
+    col.innerHTML+=`<div class="data-cell"><span class="cell-label">CAS</span>${mol.cas}</div>`;
+    grid.appendChild(col);
+  });
+})();
+
+/* ── Artwork legend ── */
+const leg=document.getElementById('art-leg');
+MOLECULES.forEach((m,i)=>{
+  const li=document.createElement('div');
+  li.className='art-li active';
+  li.dataset.i=i;
+  li.innerHTML=`<div class="art-dot" style="background:${m.ch}"></div><span class="art-ln">${m.name}</span>`;
+  li.addEventListener('click',()=>{
+    li.classList.toggle('active');
+    artActiveSet.has(i)?artActiveSet.delete(i):artActiveSet.add(i);
+  });
+  leg.appendChild(li);
+});
+
+/* ============================================================ SCROLL */
+const introEl=document.getElementById('s-intro');
+new IntersectionObserver(ee=>ee.forEach(e=>{
+  if(!e.isIntersecting){
+    document.body.classList.add('scrolled');
+    if(STATE==='detail') exitDetail();
+  } else {
+    document.body.classList.remove('scrolled');
+  }
+}),{threshold:.05}).observe(introEl);
+
+new IntersectionObserver(ee=>ee.forEach(e=>{
+  if(e.isIntersecting) e.target.classList.add('vis');
+}),{threshold:.12}).observe(document.getElementById('s-art'));
+
+new IntersectionObserver(ee=>ee.forEach(e=>{
+  if(e.isIntersecting) e.target.classList.add('vis');
+}),{threshold:.12}).observe(document.getElementById('s-data'));
+
+document.querySelectorAll('.ms').forEach(s=>{
+  new IntersectionObserver(ee=>ee.forEach(e=>{
+    if(e.isIntersecting) e.target.classList.add('vis');
+  }),{threshold:.18}).observe(s);
+});
+
+document.getElementById('scroll-hint').addEventListener('click',()=>{
+  document.querySelector('.ms')?.scrollIntoView({behavior:'smooth'});
+});
+
+/* ============================================================ THREE.JS */
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x09080c,.042);
+const camera=new THREE.PerspectiveCamera(44,innerWidth/innerHeight,.1,100);
+camera.position.set(0,0,17);
+scene.add(new THREE.AmbientLight(0x1a1510,.75));
+const dL=new THREE.DirectionalLight(0xffd888,.55);dL.position.set(5,10,7);scene.add(dL);
+const dL2=new THREE.DirectionalLight(0x3050a0,.2);dL2.position.set(-6,-4,3);scene.add(dL2);
+
+const ACOL={C:0x9a8f80,O:0xe07848,N:0x5b8dd9,S:0xe8c840};
+const ARAD={C:.175,O:.225,N:.20,S:.24};
+const GS=new THREE.SphereGeometry(1,11,11);
+const GC=new THREE.CylinderGeometry(1,1,1,6);
+
+function normAtoms(atoms){
+  let cx=0,cy=0,cz=0;atoms.forEach(a=>{cx+=a.x;cy+=a.y;cz+=a.z;});
+  cx/=atoms.length;cy/=atoms.length;cz/=atoms.length;
+  let mx=0;atoms.forEach(a=>{mx=Math.max(mx,Math.sqrt((a.x-cx)**2+(a.y-cy)**2+(a.z-cz)**2));});
+  if(mx<.001)mx=1;
+  return atoms.map(a=>({el:a.el,x:(a.x-cx)/mx,y:(a.y-cy)/mx,z:(a.z-cz)/mx}));
+}
+function bquat(f,t){
+  const d=t.clone().sub(f).normalize(),u=new THREE.Vector3(0,1,0),dot=d.dot(u);
+  if(dot>.9999)return new THREE.Quaternion();
+  if(dot<-.9999)return new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI);
+  return new THREE.Quaternion().setFromUnitVectors(u,d);
+}
+function buildMol(mol){
+  const g=new THREE.Group(),S=2.45,na=normAtoms(mol.atoms);
+  const pts=na.map(a=>new THREE.Vector3(a.x*S,a.y*S,a.z*S));
+  const am=[];
+  na.forEach((a,i)=>{
+    const r=ARAD[a.el]||.175,c=ACOL[a.el]||0x9a8f80;
+    const mat=new THREE.MeshStandardMaterial({color:c,roughness:.52,metalness:.28,emissive:new THREE.Color(c).multiplyScalar(.07)});
+    const m=new THREE.Mesh(GS,mat);m.scale.setScalar(r);m.position.copy(pts[i]);m.userData.mi=MOLECULES.indexOf(mol);g.add(m);am.push(m);
+  });
+  mol.bonds.forEach(([i,j])=>{
+    const p1=pts[i],p2=pts[j],len=p1.distanceTo(p2);
+    if(len<.01)return;
+    const bm=new THREE.Mesh(GC,new THREE.MeshStandardMaterial({color:0xb0a890,roughness:.62,metalness:.18}));
+    bm.scale.set(.042,len,.042);bm.position.addVectors(p1,p2).multiplyScalar(.5);bm.quaternion.copy(bquat(p1,p2));g.add(bm);
+  });
+  const gm=new THREE.MeshBasicMaterial({color:mol.color,transparent:true,opacity:.017,side:THREE.BackSide});
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(2.9,16,16),gm));
+  const pl=new THREE.PointLight(mol.color,.44,7.5);g.add(pl);
+  return{g,gm,pl,am};
+}
+
+/* Responsive positions */
+function getGPOS(){
+  const isMobile=innerWidth<768;
+  if(isMobile){
+    // Stack 2-3 columns for mobile
+    const sp=2.8;
+    return [
+      new THREE.Vector3(-sp,3.8,0),new THREE.Vector3(sp,3.8,0),
+      new THREE.Vector3(-sp,1,0),new THREE.Vector3(sp,1,0),
+      new THREE.Vector3(-sp,-1.8,0),new THREE.Vector3(sp,-1.8,0),
+      new THREE.Vector3(0,-4.2,0)
+    ];
+  }
+  return [
+    new THREE.Vector3(-5.5,2.3,0),new THREE.Vector3(-1.85,2.3,0),new THREE.Vector3(1.85,2.3,0),new THREE.Vector3(5.5,2.3,0),
+    new THREE.Vector3(-3.7,-2.1,0),new THREE.Vector3(0,-2.1,0),new THREE.Vector3(3.7,-2.1,0)
+  ];
+}
+let GPOS=getGPOS();
+
+const mobs=MOLECULES.map((mol,i)=>{
+  const o=buildMol(mol);o.g.position.copy(GPOS[i]);
+  const baseScale=innerWidth<768?.32:.43;
+  o.g.scale.setScalar(baseScale);o.ts=baseScale;o.cs=baseScale;scene.add(o.g);return o;
+});
+
+(()=>{
+  const N=320,pos=new Float32Array(N*3);
+  for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*44;pos[i*3+1]=(Math.random()-.5)*30;pos[i*3+2]=(Math.random()-.5)*24-4;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  window._dp=new THREE.Points(g,new THREE.PointsMaterial({color:0xc8a96e,size:.022,transparent:true,opacity:.32}));scene.add(window._dp);
+})();
+
+const labDiv=document.getElementById('labels');
+const lbls=MOLECULES.map((mol,i)=>{
+  const d=document.createElement('div');d.className='lbl';
+  d.innerHTML=`<span class="roman">${ROMAN[i]}</span><span class="lname">${mol.name}</span><span class="ldesc">${mol.descriptor.split('\u00b7')[0].trim()}</span>`;
+  d.addEventListener('click',()=>enterDetail(i));
+  d.addEventListener('touchend',e=>{e.preventDefault();enterDetail(i);});
+  labDiv.appendChild(d);return d;
+});
+function proj2d(wp){const p=wp.clone().project(camera);return{x:(p.x*.5+.5)*innerWidth,y:(-p.y*.5+.5)*innerHeight};}
+function refreshLbls(){GPOS.forEach((gp,i)=>{const s=proj2d(gp);lbls[i].style.left=s.x+'px';lbls[i].style.top=(s.y+70)+'px';});}
+
+let STATE='gallery',activeIdx=-1,hovIdx=-1;
+let camTgt=new THREE.Vector3(0,0,17),lookTgt=new THREE.Vector3(0,0,0),lookCur=new THREE.Vector3(0,0,0);
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();
+
+window.addEventListener('mousemove',e=>{
+  mp.x=(e.clientX/innerWidth)*2-1;mp.y=-(e.clientY/innerHeight)*2+1;
+  if(STATE!=='gallery'||document.body.classList.contains('scrolled'))return;
+  ray.setFromCamera(mp,camera);
+  const all=[];mobs.forEach((o,i)=>o.am.forEach(m=>{m.userData.mi=i;all.push(m);}));
+  const hits=ray.intersectObjects(all);const ni=hits.length?hits[0].object.userData.mi:-1;
+  if(ni!==hovIdx){hovIdx=ni;if(!document.body.classList.contains('scrolled'))document.body.style.cursor=ni>=0?'pointer':'crosshair';}
+});
+window.addEventListener('click',()=>{if(STATE==='gallery'&&hovIdx>=0&&!document.body.classList.contains('scrolled'))enterDetail(hovIdx);});
+
+const detEl=document.getElementById('detail'),galEl=document.getElementById('gallery');
+function fillPanel(i){
+  const m=MOLECULES[i];
+  document.getElementById('p-roman').textContent=`Specimen ${ROMAN[i]}`;
+  document.getElementById('p-name').textContent=m.name;
+  document.getElementById('p-formula').textContent=m.formula;
+  document.getElementById('p-desc').textContent=m.descriptor;
+  document.getElementById('p-cas').textContent=m.cas;
+  document.getElementById('p-frow').textContent=m.formula;
+  document.getElementById('p-thresh').textContent=m.threshold;
+  document.getElementById('p-iupac').textContent=m.iupac;
+  document.getElementById('p-note').textContent=m.note;
+}
+function enterDetail(i){
+  STATE='detail';activeIdx=i;fillPanel(i);document.body.classList.add('detail-open');
+  const gp=GPOS[i];
+  const isMobile=innerWidth<768;
+  camTgt.set(gp.x,gp.y,isMobile?12:10.5);lookTgt.copy(gp);
+  const baseScale=isMobile?.32:.43;
+  mobs.forEach((o,j)=>{o.ts=j===i?(isMobile?.7:.86):0;});
+  galEl.classList.add('out');lbls.forEach(l=>l.classList.add('out'));detEl.classList.add('in');document.body.style.cursor='default';
+}
+function exitDetail(){
+  STATE='gallery';activeIdx=-1;document.body.classList.remove('detail-open');
+  camTgt.set(0,0,innerWidth<768?20:17);lookTgt.set(0,0,0);
+  const baseScale=innerWidth<768?.32:.43;
+  mobs.forEach(o=>{o.ts=baseScale;});
+  detEl.classList.remove('in');galEl.classList.remove('out');lbls.forEach(l=>l.classList.remove('out'));document.body.style.cursor='crosshair';
+}
+document.getElementById('back').addEventListener('click',exitDetail);
+document.getElementById('prev').addEventListener('click',()=>enterDetail((activeIdx+6)%7));
+document.getElementById('next').addEventListener('click',()=>enterDetail((activeIdx+1)%7));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&STATE==='detail')exitDetail();
+  if(e.key==='ArrowRight'&&STATE==='detail')enterDetail((activeIdx+1)%7);
+  if(e.key==='ArrowLeft'&&STATE==='detail')enterDetail((activeIdx+6)%7);
+});
+
+function animate(ts){
+  requestAnimationFrame(animate);
+  const t=ts*.001;
+  camera.position.lerp(camTgt,.045);lookCur.lerp(lookTgt,.045);camera.lookAt(lookCur);
+  mobs.forEach((o,i)=>{
+    o.cs+=(o.ts-o.cs)*.085;o.g.scale.setScalar(o.cs);
+    const ia=STATE==='detail'&&i===activeIdx,ih=STATE==='gallery'&&i===hovIdx;
+    o.g.rotation.y+=ia?.0022:ih?.0085:.0038;o.g.rotation.x=Math.sin(t*.26+i*.68)*.038;
+    const tg=ia?.055:ih?.038:.016;o.gm.opacity+=(tg-o.gm.opacity)*.1;
+    const tl=ia?1.3:ih?.8:.44;o.pl.intensity+=(tl-o.pl.intensity)*.1;
+    const te=ia?.22:ih?.12:.06;o.am.forEach(m=>{if(m.material?.emissiveIntensity!==undefined)m.material.emissiveIntensity+=(te-m.material.emissiveIntensity)*.08;});
+  });
+  if(window._dp){window._dp.rotation.y=t*.004;window._dp.rotation.x=t*.0018;}
+  if(STATE==='gallery'&&!document.body.classList.contains('scrolled'))refreshLbls();
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+window.addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+  GPOS=getGPOS();
+  if(STATE==='gallery'){
+    const baseScale=innerWidth<768?.32:.43;
+    mobs.forEach((o,i)=>{o.g.position.copy(GPOS[i]);o.ts=baseScale;});
+    camTgt.set(0,0,innerWidth<768?20:17);
+  }
+});
+
+/* ============================================================ ARTWORK CANVAS (INTERACTIVE) */
+const artC=document.getElementById('art-c');
+const logP=MOLECULES.map(m=>Math.log(1/m.tv));
+const lMin=Math.min(...logP),lMax=Math.max(...logP);
+const AMPS=logP.map(l=>0.1+0.9*(l-lMin)/(lMax-lMin));
+const ACNT=MOLECULES.map(m=>m.atoms.length);
+const maxAC=Math.max(...ACNT);
+
+let artActiveSet=new Set([0,1,2,3,4,5,6]);
+let artHoverIdx=-1;
+let artFrozen=false;
+
+document.getElementById('art-all').addEventListener('click',()=>{
+  artActiveSet=new Set([0,1,2,3,4,5,6]);
+  document.querySelectorAll('.art-li').forEach(l=>l.classList.add('active'));
+});
+document.getElementById('art-freeze').addEventListener('click',function(){
+  artFrozen=!artFrozen;
+  this.classList.toggle('active');
+  this.textContent=artFrozen?'Unfreeze':'Freeze';
+});
+
+let artStarted=false;
+new IntersectionObserver(ee=>ee.forEach(e=>{
+  if(e.isIntersecting&&!artStarted){
+    artStarted=true;
+    const dpr=Math.min(devicePixelRatio,2);
+    let CW,CH;
+    function sizeArt(){CW=artC.clientWidth||1000;CH=artC.clientHeight||490;artC.width=CW*dpr;artC.height=CH*dpr;}
+    sizeArt();
+    const ctx=artC.getContext('2d');
+
+    // Mouse interaction
+    artC.addEventListener('mousemove',e=>{
+      const r=artC.getBoundingClientRect();
+      const y=e.clientY-r.top;
+      const bandH=CH/7;
+      artHoverIdx=Math.floor(y/bandH);
+      if(artHoverIdx<0||artHoverIdx>6)artHoverIdx=-1;
+    });
+    artC.addEventListener('mouseleave',()=>{artHoverIdx=-1;});
+    artC.addEventListener('click',e=>{
+      if(artHoverIdx>=0){
+        if(artActiveSet.has(artHoverIdx)&&artActiveSet.size>1){
+          artActiveSet.delete(artHoverIdx);
+          document.querySelectorAll('.art-li')[artHoverIdx]?.classList.remove('active');
+        } else {
+          artActiveSet.add(artHoverIdx);
+          document.querySelectorAll('.art-li')[artHoverIdx]?.classList.add('active');
+        }
+      }
+    });
+
+    let frozenT=0;
+    function drawArt(t){
+      if(artFrozen)t=frozenT; else frozenT=t;
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.clearRect(0,0,CW,CH);
+      ctx.fillStyle='#09080c';ctx.fillRect(0,0,CW,CH);
+      ctx.strokeStyle='rgba(200,169,110,.035)';ctx.lineWidth=1;
+      for(let x=0;x<CW;x+=CW/16){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,CH);ctx.stroke();}
+      const bandH=CH/7;
+
+      MOLECULES.forEach((mol,i)=>{
+        const isActive=artActiveSet.has(i);
+        const isHover=artHoverIdx===i;
+        const bc=(i+.5)*bandH;
+        const amp=AMPS[i]*bandH*.44;
+        const freq=.005+(ACNT[i]/maxAC)*.008;
+        const ph=(i/7)*Math.PI*2;
+        const speed=.28+i*.025;
+        const rr=parseInt(mol.ch.slice(1,3),16);
+        const gg=parseInt(mol.ch.slice(3,5),16);
+        const bb=parseInt(mol.ch.slice(5,7),16);
+        const alpha=isActive?(isHover?1:.8):.12;
+
+        function wy(px){
+          const w1=Math.sin(px*freq+t*speed+ph);
+          const w2=Math.sin(px*freq*1.7+t*(speed+.18)+ph+1.3)*.38;
+          const w3=Math.cos(px*freq*3.2+t*.22+ph+.9)*.14;
+          return amp*(w1+w2+w3)/1.52;
+        }
+
+        ctx.strokeStyle='rgba(200,169,110,.06)';ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(0,(i+1)*bandH);ctx.lineTo(CW,(i+1)*bandH);ctx.stroke();
+
+        ctx.strokeStyle=`rgba(${rr},${gg},${bb},${.1*alpha})`;ctx.lineWidth=.5;
+        ctx.beginPath();ctx.moveTo(0,bc);ctx.lineTo(CW,bc);ctx.stroke();
+
+        // Hover highlight band
+        if(isHover){
+          ctx.fillStyle=`rgba(${rr},${gg},${bb},.04)`;
+          ctx.fillRect(0,i*bandH,CW,bandH);
+        }
+
+        const grd=ctx.createLinearGradient(0,bc-bandH*.5,0,bc+bandH*.5);
+        grd.addColorStop(0,`rgba(${rr},${gg},${bb},0)`);
+        grd.addColorStop(.35,`rgba(${rr},${gg},${bb},${.18*alpha})`);
+        grd.addColorStop(.5,`rgba(${rr},${gg},${bb},${.28*alpha})`);
+        grd.addColorStop(.65,`rgba(${rr},${gg},${bb},${.18*alpha})`);
+        grd.addColorStop(1,`rgba(${rr},${gg},${bb},0)`);
+        ctx.fillStyle=grd;
+        ctx.beginPath();ctx.moveTo(0,bc);
+        for(let px=0;px<=CW;px+=3)ctx.lineTo(px,bc+wy(px));
+        ctx.lineTo(CW,bc);ctx.closePath();ctx.fill();
+
+        ctx.strokeStyle=`rgba(${rr},${gg},${bb},${.8*alpha})`;ctx.lineWidth=isHover?2.2:1.4;ctx.lineJoin='round';
+        ctx.beginPath();ctx.moveTo(0,bc+wy(0));
+        for(let px=2;px<=CW;px+=2)ctx.lineTo(px,bc+wy(px));
+        ctx.stroke();
+
+        ctx.fillStyle=`rgba(${rr},${gg},${bb},${.45*alpha})`;
+        ctx.fillRect(0,bc-amp,3,amp*2);
+
+        ctx.fillStyle=`rgba(${rr},${gg},${bb},${.7*alpha})`;
+        ctx.font=`${isHover?'bold ':''}10px 'Space Mono',monospace`;
+        ctx.textAlign='left';
+        ctx.fillText(mol.name.toUpperCase(),14,bc-amp-8);
+
+        ctx.fillStyle=`rgba(200,169,110,${.35*alpha})`;
+        ctx.font=`9px 'Space Mono',monospace`;
+        ctx.textAlign='right';
+        ctx.fillText(mol.threshold,CW-10,bc-amp-8);
+        ctx.textAlign='left';
+      });
+
+      // Compound wave
+      ctx.strokeStyle='rgba(232,226,212,.14)';ctx.lineWidth=2;ctx.lineJoin='round';
+      const midY=CH/2;
+      ctx.beginPath();
+      for(let px=0;px<=CW;px+=3){
+        let sum=0,cnt=0;
+        MOLECULES.forEach((mol,i)=>{
+          if(!artActiveSet.has(i))return;
+          const bc=(i+.5)*(CH/7);
+          const amp=AMPS[i]*(CH/7)*.44;
+          const freq=.005+(ACNT[i]/maxAC)*.008;
+          const ph=(i/7)*Math.PI*2;
+          const speed=.28+i*.025;
+          const w1=Math.sin(px*freq+t*speed+ph);
+          const w2=Math.sin(px*freq*1.7+t*(speed+.18)+ph+1.3)*.38;
+          const w3=Math.cos(px*freq*3.2+t*.22+ph+.9)*.14;
+          sum+=(amp*(w1+w2+w3)/1.52);cnt++;
+        });
+        if(cnt)sum/=cnt;
+        if(px===0)ctx.moveTo(0,midY+sum);else ctx.lineTo(px,midY+sum);
+      }
+      ctx.stroke();
+
+      const sw=CW/7;
+      MOLECULES.forEach((mol,i)=>{
+        const rr=parseInt(mol.ch.slice(1,3),16);
+        const gg=parseInt(mol.ch.slice(3,5),16);
+        const bb=parseInt(mol.ch.slice(5,7),16);
+        const a=artActiveSet.has(i)?(.18+AMPS[i]*.4):.04;
+        ctx.fillStyle=`rgba(${rr},${gg},${bb},${a})`;
+        ctx.fillRect(i*sw,0,sw,4);
+      });
+    }
+
+    let frame0;
+    function loop(ts){
+      if(!frame0)frame0=ts;
+      drawArt((ts-frame0)*.001);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    window.addEventListener('resize',()=>{sizeArt();});
+  }
+}),{threshold:.05}).observe(document.getElementById('s-art'));
+
+/* ============================================================ SOUND ENGINE */
+const SoundEngine=(function(){
+  let actx=null,masterGain=null,enabled=false;
+  // Map molecules to musical frequencies (pentatonic-ish, earthy)
+  const FREQS=[261.6,293.7,329.6,392.0,440.0,523.3,587.3]; // C4-D5
+  const oscs=[];
+
+  function init(){
+    if(actx)return;
+    actx=new (window.AudioContext||window.webkitAudioContext)();
+    masterGain=actx.createGain();
+    masterGain.gain.value=0;
+    masterGain.connect(actx.destination);
+    // Create oscillators for each molecule
+    MOLECULES.forEach((m,i)=>{
+      const osc=actx.createOscillator();
+      const gain=actx.createGain();
+      const filter=actx.createBiquadFilter();
+      osc.type='sine';
+      osc.frequency.value=FREQS[i];
+      filter.type='lowpass';
+      filter.frequency.value=800+i*200;
+      filter.Q.value=2;
+      gain.gain.value=0;
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+      osc.start();
+      oscs.push({osc,gain,filter});
+    });
+  }
+
+  function enable(){
+    init();
+    enabled=true;
+    masterGain.gain.linearRampToValueAtTime(.15,actx.currentTime+.5);
+  }
+  function disable(){
+    if(!actx)return;
+    enabled=false;
+    masterGain.gain.linearRampToValueAtTime(0,actx.currentTime+.3);
+  }
+  function setMoleculeGain(i,val){
+    if(!enabled||!oscs[i])return;
+    oscs[i].gain.gain.linearRampToValueAtTime(Math.min(val,.4),actx.currentTime+.08);
+  }
+  function setAllGains(vals){
+    vals.forEach((v,i)=>setMoleculeGain(i,v));
+  }
+  function crack(progress){
+    if(!enabled)return;
+    // Add dissonance as crack progresses
+    oscs.forEach((o,i)=>{
+      o.osc.frequency.linearRampToValueAtTime(FREQS[i]*(1+progress*.08*(i%2?1:-1)),actx.currentTime+.05);
+      o.gain.gain.linearRampToValueAtTime(progress*.22,actx.currentTime+.05);
+    });
+  }
+  function shatter(){
+    if(!enabled)return;
+    // Burst — all frequencies spike then decay
+    oscs.forEach((o,i)=>{
+      o.gain.gain.setValueAtTime(.35,actx.currentTime);
+      o.gain.gain.exponentialRampToValueAtTime(.001,actx.currentTime+2.5);
+      o.filter.frequency.setValueAtTime(3000,actx.currentTime);
+      o.filter.frequency.exponentialRampToValueAtTime(200,actx.currentTime+3);
+    });
+  }
+  function reform(){
+    if(!enabled)return;
+    oscs.forEach((o,i)=>{
+      o.osc.frequency.linearRampToValueAtTime(FREQS[i],actx.currentTime+1.5);
+      o.gain.gain.linearRampToValueAtTime(.08,actx.currentTime+.5);
+      o.gain.gain.linearRampToValueAtTime(0,actx.currentTime+3);
+      o.filter.frequency.linearRampToValueAtTime(800+i*200,actx.currentTime+2);
+    });
+  }
+  function silence(){
+    if(!enabled)return;
+    oscs.forEach(o=>{o.gain.gain.linearRampToValueAtTime(0,actx.currentTime+.3);});
+  }
+  return{enable,disable,crack,shatter,reform,silence,setMoleculeGain,setAllGains,get enabled(){return enabled;}};
+})();
+
+document.getElementById('sound-toggle').addEventListener('click',function(){
+  if(SoundEngine.enabled){
+    SoundEngine.disable();
+    this.textContent='♪ Sound Off';
+    this.classList.remove('active');
+  } else {
+    SoundEngine.enable();
+    this.textContent='♪ Sound On';
+    this.classList.add('active');
+  }
+});
+
+
+/* ============================================================ BOTTLE ARTWORK — ULTIMATE */
+(function(){
+  const C=document.getElementById('bottle-c');
+  if(!C)return;
+  const ctx=C.getContext('2d');
+  const DR=Math.min(devicePixelRatio,2);
+  const hint=document.getElementById('bottle-hint');
+  let W,H,cxB,cyB,mX=0,mY=0,t0=null;
+  let state='intact', crackP=0;
+  let shatterT=null, reformT=null;
+  let shards=[], parts=[];
+  const PHI=(1+Math.sqrt(5))/2; // golden ratio
+  const GOLDEN_ANGLE=Math.PI*2/(PHI*PHI); // ~137.5°
+
+  /* ── Art formation phases ── */
+  let artPhase='none'; // none | chaos | gathering | constellation | bloom | spiral | breathing
+  let phaseT=0;
+  const PHASE_TIMES={chaos:3.5, gathering:3, constellation:4, bloom:5, spiral:5, breathing:8};
+  let phaseLabel='';
+  let phaseLabelAlpha=0;
+
+  /* ── Particle trail system ── */
+  const MAX_TRAIL=28;
+  const trails=MOLECULES.map(()=>[]);
+
+  /* ── Ambient dust particles ── */
+  const dust=[];
+  for(let i=0;i<80;i++){
+    dust.push({x:Math.random(),y:Math.random(),vx:(Math.random()-.5)*.2,vy:(Math.random()-.5)*.2,r:.4+Math.random()*1.6,alpha:.08+Math.random()*.18,phase:Math.random()*Math.PI*2});
+  }
+
+  /* ── Connection lines buffer ── */
+  let connections=[];
+
+  const bmols=MOLECULES.map(m=>{
+    const rr=parseInt(m.ch.slice(1,3),16);
+    const gg=parseInt(m.ch.slice(3,5),16);
+    const bb=parseInt(m.ch.slice(5,7),16);
+    return {m,x:0,y:0,tx:0,ty:0,vx:0,vy:0,r:13+m.atoms.length*.62,rr,gg,bb,
+            artX:0,artY:0, orbitAngle:0, orbitSpeed:.5+Math.random()*.3,
+            pulsePhase:Math.random()*Math.PI*2};
+  });
+
+  function resize(){W=C.clientWidth;H=C.clientHeight;C.width=W*DR;C.height=H*DR;cxB=W/2;cyB=H/2;mX=cxB;mY=cyB;}
+
+  function dims(){
+    const sc=Math.min(W,H)/560;
+    const sw=(mX-cxB)*.016;
+    const bcx=cxB+sw, bcy=cyB+22*sc;
+    const bW=98*sc,bH=150*sc,nW=27*sc,nH=58*sc,capW=38*sc,capH=20*sc,R=9*sc;
+    return {sc,bcx,bcy,bW,bH,nW,nH,capW,capH,R,x0:bcx-bW/2,x1:bcx+bW/2,y0:bcy-bH/2,y1:bcy+bH/2};
+  }
+
+  function bPath(d){
+    const {x0,x1,y0,y1,bcx,bcy,nW,nH,capW,capH,R,sc}=d;
+    const nx0=bcx-nW/2,nx1=bcx+nW/2,ny1=y0,ny0=y0-nH;
+    const cx0=bcx-capW/2,cx1=bcx+capW/2,cy0=ny0-capH;
+    ctx.beginPath();
+    ctx.moveTo(x1-R,y1);ctx.arcTo(x1,y1,x1,y1-R,R);
+    ctx.lineTo(x1,y0+24*sc);
+    ctx.bezierCurveTo(x1,y0+4*sc,nx1+6*sc,ny1,nx1,ny1);
+    ctx.lineTo(nx1,ny0);ctx.lineTo(cx1,ny0);ctx.lineTo(cx1,cy0);
+    ctx.lineTo(cx0,cy0);ctx.lineTo(cx0,ny0);ctx.lineTo(nx0,ny0);
+    ctx.bezierCurveTo(nx0-6*sc,ny1,x0,y0+4*sc,x0,y0+24*sc);
+    ctx.lineTo(x0,y1-R);ctx.arcTo(x0,y1,x0+R,y1,R);
+    ctx.closePath();
+  }
+
+  function homePos(i){
+    const d=dims();
+    const a=(i/MOLECULES.length)*Math.PI*2-Math.PI/2;
+    return {x:d.bcx+Math.cos(a)*d.bW*.27, y:d.bcy-d.bH*.08+Math.sin(a)*d.bH*.19};
+  }
+
+  function initBmols(){bmols.forEach((m,i)=>{const p=homePos(i);m.x=p.x;m.y=p.y;m.tx=p.x;m.ty=p.y;m.vx=0;m.vy=0;trails[i].length=0;});}
+
+  /* ── Art formation target positions ── */
+  function getConstellationPos(i,t){
+    // Hexagonal constellation with center molecule
+    const sc=Math.min(W,H)*.25;
+    if(i===0) return {x:cxB, y:cyB};
+    const a=((i-1)/6)*Math.PI*2 - Math.PI/2 + t*.08;
+    return {x:cxB+Math.cos(a)*sc*.65, y:cyB+Math.sin(a)*sc*.65};
+  }
+
+  function getBloomPos(i,t){
+    // Sacred geometry bloom - each molecule traces a petal orbit
+    const sc=Math.min(W,H)*.28;
+    const baseAngle=i*GOLDEN_ANGLE + t*.12;
+    const petalR=sc*(.35 + .3*Math.sin(t*.5+i*1.2));
+    const wobble=Math.sin(t*1.8+i*2.1)*.08;
+    return {
+      x:cxB+Math.cos(baseAngle+wobble)*petalR,
+      y:cyB+Math.sin(baseAngle+wobble)*petalR
+    };
+  }
+
+  function getSpiralPos(i,t){
+    // Golden spiral positions
+    const sc=Math.min(W,H)*.3;
+    const spiralAngle=i*GOLDEN_ANGLE + t*.15;
+    const r=sc*.12*Math.pow(PHI, i*.35);
+    return {
+      x:cxB+Math.cos(spiralAngle)*r,
+      y:cyB+Math.sin(spiralAngle)*r
+    };
+  }
+
+  function getBreathingPos(i,t){
+    // Final breathing form - molecules form a living shape
+    const sc=Math.min(W,H)*.26;
+    const breath=1+Math.sin(t*.6)*.12;
+    const baseAngle=i*GOLDEN_ANGLE;
+    const r=sc*(.2+i*.06)*breath;
+    const spiralT=t*.08;
+    return {
+      x:cxB+Math.cos(baseAngle+spiralT)*r + Math.sin(t*.9+i*1.7)*8,
+      y:cyB+Math.sin(baseAngle+spiralT)*r + Math.cos(t*1.1+i*2.3)*6
+    };
+  }
+
+  function genShards(){
+    const d=dims();const {x0,y0,bW,bH}=d;
+    shards=[];const cols=5,rows=5;const pts=[];
+    for(let r=0;r<=rows;r++)for(let c=0;c<=cols;c++){
+      pts.push([x0+(c/cols)*bW+(r>0&&r<rows?(Math.random()-.5)*bW/cols*.55:0),
+                y0+(r/rows)*bH+(c>0&&c<cols?(Math.random()-.5)*bH/rows*.55:0)]);
+    }
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      const i00=r*(cols+1)+c;
+      [[i00,i00+1,i00+cols+2],[i00,i00+cols+2,i00+cols+1]].forEach(tri=>{
+        const p=tri.map(i=>pts[i]);
+        const ox=(p[0][0]+p[1][0]+p[2][0])/3,oy=(p[0][1]+p[1][1]+p[2][1])/3;
+        shards.push({pts:p,ox,oy,dx:0,dy:0,vx:0,vy:0,rot:0,rv:0,alpha:1});
+      });
+    }
+  }
+
+  function doShatter(){
+    if(state==='shattered'||state==='reforming'||state==='art')return;
+    state='shattered';shatterT=null;artPhase='chaos';phaseT=0;
+    SoundEngine.shatter();
+    const d=dims();genShards();
+    shards.forEach(s=>{
+      const dx=s.ox-d.bcx,dy=s.oy-d.bcy,dist=Math.sqrt(dx*dx+dy*dy)||1;
+      const sp=2.2+Math.random()*4;
+      s.vx=(dx/dist)*sp+(Math.random()-.5)*2;
+      s.vy=(dy/dist)*sp+(Math.random()-.5)*2-1.4;
+      s.rv=(Math.random()-.5)*.13;
+    });
+    bmols.forEach((m,i)=>{
+      const a=(i/MOLECULES.length)*Math.PI*2+(Math.random()-.5)*.8;
+      const sp=3.5+Math.random()*5.5;
+      m.vx=Math.cos(a)*sp;m.vy=Math.sin(a)*sp-2.8;
+    });
+    for(let i=0;i<130;i++){
+      const a=Math.random()*Math.PI*2,sp=1+Math.random()*10;
+      parts.push({x:d.bcx,y:d.bcy-d.bH*.07,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-4,r:.7+Math.random()*2.4,alpha:1,life:0});
+    }
+    trails.forEach(t=>t.length=0);
+    if(hint){hint.textContent='Molecules released — watch the transformation';hint.classList.add('active');}
+  }
+
+  function doReform(){
+    if(state!=='art'&&state!=='shattered')return;
+    state='reforming';reformT=null;artPhase='none';
+    SoundEngine.reform();
+    bmols.forEach((m,i)=>{const p=homePos(i);m.tx=p.x;m.ty=p.y;});
+    if(hint){hint.textContent='Reforming…';hint.classList.remove('active');}
+  }
+
+  /* ── Phase transition logic ── */
+  function advancePhase(t){
+    const elapsed=t-phaseT;
+    const phases=['chaos','gathering','constellation','bloom','spiral','breathing'];
+    const idx=phases.indexOf(artPhase);
+    if(idx<0)return;
+    if(elapsed>PHASE_TIMES[artPhase]){
+      if(idx<phases.length-1){
+        artPhase=phases[idx+1];
+        phaseT=t;
+        if(artPhase==='gathering') phaseLabel='GATHERING';
+        else if(artPhase==='constellation') phaseLabel='CONSTELLATION';
+        else if(artPhase==='bloom') phaseLabel='SACRED BLOOM';
+        else if(artPhase==='spiral') phaseLabel='GOLDEN SPIRAL';
+        else if(artPhase==='breathing') phaseLabel='BREATHING';
+        phaseLabelAlpha=1;
+        // Update hint
+        if(hint){
+          const labels={gathering:'Molecules finding each other…',constellation:'Forming a constellation',bloom:'Blossoming into sacred geometry',spiral:'Tracing the golden ratio',breathing:'The art breathes · Click to reform'};
+          hint.textContent=labels[artPhase]||'';
+        }
+        if(artPhase==='constellation') state='art';
+      } else {
+        // breathing finished → auto reform
+        doReform();
+      }
+    }
+  }
+
+  /* ── Drawing helpers ── */
+  function drawGlass(d,cp){
+    const {x0,x1,y0,y1,bcx,bcy,bW,bH,sc}=d;
+    bPath(d);
+    const grd=ctx.createLinearGradient(x0,0,x1,0);
+    grd.addColorStop(0,'rgba(20,13,36,0.96)');grd.addColorStop(.07,'rgba(56,40,76,0.5)');
+    grd.addColorStop(.5,'rgba(8,5,15,0.86)');grd.addColorStop(.93,'rgba(56,40,76,0.5)');
+    grd.addColorStop(1,'rgba(20,13,36,0.96)');
+    ctx.fillStyle=grd;ctx.fill();
+    ctx.save();bPath(d);ctx.clip();
+    bmols.forEach(m=>{
+      const g=ctx.createRadialGradient(bcx,bcy-bH*.05,0,bcx,bcy-bH*.05,bW*.62);
+      g.addColorStop(0,`rgba(${m.rr},${m.gg},${m.bb},0.07)`);g.addColorStop(1,'transparent');
+      ctx.fillStyle=g;ctx.fillRect(x0-4,y0-62,bW+8,bH+75);
+    });
+    ctx.strokeStyle='rgba(255,255,255,0.10)';ctx.lineWidth=4*sc;
+    ctx.beginPath();ctx.moveTo(x0+bW*.07,y0+26*sc);ctx.lineTo(x0+bW*.07,y1-18*sc);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,0.035)';ctx.lineWidth=1.8*sc;
+    ctx.beginPath();ctx.moveTo(x0+bW*.14,y0+20*sc);ctx.lineTo(x0+bW*.14,y1-14*sc);ctx.stroke();
+    const bg=ctx.createLinearGradient(0,y1-22*sc,0,y1);
+    bg.addColorStop(0,'transparent');bg.addColorStop(1,'rgba(200,169,110,0.08)');
+    ctx.fillStyle=bg;ctx.fillRect(x0,y1-22*sc,bW,22*sc);
+    const ly=bcy+10*sc,lh=28*sc;
+    ctx.strokeStyle='rgba(200,169,110,0.11)';ctx.lineWidth=.65;
+    ctx.beginPath();ctx.moveTo(x0+8*sc,ly-lh/2);ctx.lineTo(x1-8*sc,ly-lh/2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x0+8*sc,ly+lh/2);ctx.lineTo(x1-8*sc,ly+lh/2);ctx.stroke();
+    ctx.font=`${Math.max(6,7*sc)}px 'Space Mono',monospace`;
+    ctx.fillStyle='rgba(200,169,110,0.2)';ctx.textAlign='center';
+    ctx.fillText('THRESHOLD',bcx,ly+3*sc);
+    ctx.restore();
+    bPath(d);ctx.strokeStyle='rgba(200,169,110,0.4)';ctx.lineWidth=1.2;ctx.stroke();
+    if(cp>0){
+      ctx.save();bPath(d);ctx.clip();
+      ctx.strokeStyle=`rgba(200,169,110,${Math.min(cp*1.4,.95)})`;ctx.lineWidth=.8;
+      const ckx=bcx-3*sc,cky=bcy-bH*.26,ch=bH*.72;
+      ctx.beginPath();ctx.moveTo(ckx,cky);
+      ctx.lineTo(ckx+9*sc*cp,cky+ch*.2*cp);
+      ctx.lineTo(ckx+2*sc*cp,cky+ch*.45*cp);
+      ctx.lineTo(ckx+11*sc*cp,cky+ch*.76*cp);
+      ctx.lineTo(ckx+5*sc*cp,cky+ch*cp);
+      ctx.stroke();
+      if(cp>.32){ctx.beginPath();ctx.moveTo(ckx+9*sc,cky+ch*.2);ctx.lineTo(ckx-22*sc*cp,cky+ch*.37*cp);ctx.stroke();}
+      if(cp>.58){ctx.beginPath();ctx.moveTo(ckx+2*sc,cky+ch*.45);ctx.lineTo(ckx+26*sc*cp,cky+ch*.6*cp);ctx.stroke();}
+      if(cp>.82){ctx.beginPath();ctx.moveTo(ckx+11*sc,cky+ch*.76);ctx.lineTo(ckx-16*sc*cp,cky+ch*.89*cp);ctx.stroke();}
+      ctx.restore();
+    }
+  }
+
+  function drawBmol(m,showLabel,glowScale){
+    glowScale=glowScale||1;
+    // Outer glow
+    const gr=m.r*2.7*glowScale;
+    const g=ctx.createRadialGradient(m.x,m.y,0,m.x,m.y,gr);
+    g.addColorStop(0,`rgba(${m.rr},${m.gg},${m.bb},0.28)`);g.addColorStop(.5,`rgba(${m.rr},${m.gg},${m.bb},0.08)`);g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(m.x,m.y,gr,0,Math.PI*2);ctx.fill();
+    // Core sphere
+    const sg=ctx.createRadialGradient(m.x-m.r*.3,m.y-m.r*.32,0,m.x,m.y,m.r);
+    sg.addColorStop(0,`rgba(${Math.min(m.rr+92,255)},${Math.min(m.gg+92,255)},${Math.min(m.bb+92,255)},0.9)`);
+    sg.addColorStop(.55,`rgba(${m.rr},${m.gg},${m.bb},0.82)`);
+    sg.addColorStop(1,`rgba(${Math.max(m.rr-52,0)},${Math.max(m.gg-52,0)},${Math.max(m.bb-52,0)},0.62)`);
+    ctx.fillStyle=sg;ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,Math.PI*2);ctx.fill();
+    // Specular highlight
+    ctx.fillStyle='rgba(255,255,255,0.32)';
+    ctx.beginPath();ctx.arc(m.x-m.r*.3,m.y-m.r*.3,m.r*.25,0,Math.PI*2);ctx.fill();
+    if(showLabel){
+      ctx.fillStyle=`rgba(${m.rr},${m.gg},${m.bb},0.74)`;
+      ctx.font=`8px 'Space Mono',monospace`;ctx.textAlign='center';
+      ctx.fillText(m.m.name.toUpperCase(),m.x,m.y+m.r+14);
+    }
+  }
+
+  /* ── Draw connection lines between molecules ── */
+  function drawConnections(alpha,maxDist){
+    maxDist=maxDist||999;
+    for(let i=0;i<bmols.length;i++){
+      for(let j=i+1;j<bmols.length;j++){
+        const dx=bmols[i].x-bmols[j].x,dy=bmols[i].y-bmols[j].y;
+        const dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist>maxDist)continue;
+        const a=alpha*(1-dist/maxDist);
+        if(a<.01)continue;
+        // Gradient line between the two molecule colors
+        const grad=ctx.createLinearGradient(bmols[i].x,bmols[i].y,bmols[j].x,bmols[j].y);
+        grad.addColorStop(0,`rgba(${bmols[i].rr},${bmols[i].gg},${bmols[i].bb},${a})`);
+        grad.addColorStop(1,`rgba(${bmols[j].rr},${bmols[j].gg},${bmols[j].bb},${a})`);
+        ctx.strokeStyle=grad;
+        ctx.lineWidth=.8;
+        ctx.beginPath();ctx.moveTo(bmols[i].x,bmols[i].y);ctx.lineTo(bmols[j].x,bmols[j].y);ctx.stroke();
+      }
+    }
+  }
+
+  /* ── Draw trails ── */
+  function drawTrails(){
+    bmols.forEach((m,i)=>{
+      const trail=trails[i];
+      if(trail.length<2)return;
+      for(let j=1;j<trail.length;j++){
+        const a=(j/trail.length)*.55;
+        const r=m.r*(.15+.35*(j/trail.length));
+        ctx.fillStyle=`rgba(${m.rr},${m.gg},${m.bb},${a})`;
+        ctx.beginPath();ctx.arc(trail[j].x,trail[j].y,r,0,Math.PI*2);ctx.fill();
+      }
+    });
+  }
+
+  /* ── Draw ambient dust ── */
+  function drawDust(t){
+    dust.forEach(d=>{
+      const x=d.x*W,y=d.y*H;
+      const pulse=.5+.5*Math.sin(t*1.2+d.phase);
+      ctx.fillStyle=`rgba(200,169,110,${d.alpha*pulse})`;
+      ctx.beginPath();ctx.arc(x,y,d.r,0,Math.PI*2);ctx.fill();
+      d.x+=(d.vx/W);d.y+=(d.vy/H);
+      if(d.x<0)d.x=1;if(d.x>1)d.x=0;
+      if(d.y<0)d.y=1;if(d.y>1)d.y=0;
+    });
+  }
+
+  /* ── Draw sacred geometry overlay ── */
+  function drawSacredGeometry(t,alpha){
+    if(alpha<.01)return;
+    ctx.save();
+    ctx.translate(cxB,cyB);
+    ctx.strokeStyle=`rgba(200,169,110,${alpha*.12})`;
+    ctx.lineWidth=.5;
+    // Flower of life circles
+    const sc=Math.min(W,H)*.18;
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3+t*.05;
+      ctx.beginPath();ctx.arc(Math.cos(a)*sc*.38,Math.sin(a)*sc*.38,sc*.38,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.beginPath();ctx.arc(0,0,sc*.38,0,Math.PI*2);ctx.stroke();
+    // Outer rings
+    ctx.strokeStyle=`rgba(200,169,110,${alpha*.06})`;
+    ctx.beginPath();ctx.arc(0,0,sc*.76,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,sc*1.14,0,Math.PI*2);ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ── Draw golden spiral overlay ── */
+  function drawGoldenSpiral(t,alpha){
+    if(alpha<.01)return;
+    ctx.save();
+    ctx.translate(cxB,cyB);
+    ctx.strokeStyle=`rgba(200,169,110,${alpha*.22})`;
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    const sc=Math.min(W,H)*.003;
+    for(let a=0;a<Math.PI*8;a+=.05){
+      const r=sc*Math.pow(PHI,a/(Math.PI*.5));
+      const x=Math.cos(a+t*.1)*r;
+      const y=Math.sin(a+t*.1)*r;
+      if(a===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      if(r>Math.min(W,H)*.45)break;
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ── Draw phase label ── */
+  function drawPhaseLabel(){
+    if(phaseLabelAlpha<.01)return;
+    phaseLabelAlpha=Math.max(0,phaseLabelAlpha-.006);
+    ctx.fillStyle=`rgba(200,169,110,${phaseLabelAlpha*.6})`;
+    ctx.font=`300 ${Math.min(W*.04,28)}px 'Cormorant Garamond',serif`;
+    ctx.textAlign='center';
+    ctx.fillText(phaseLabel,cxB,cyB-Math.min(W,H)*.38);
+  }
+
+  /* ── Central glow ── */
+  function drawCenterGlow(t,intensity){
+    const pulse=1+Math.sin(t*.8)*.15;
+    const r=Math.min(W,H)*.32*pulse*intensity;
+    // Blend all molecule colors
+    let rr=0,gg=0,bb=0;
+    bmols.forEach(m=>{rr+=m.rr;gg+=m.gg;bb+=m.bb;});
+    rr=Math.round(rr/7);gg=Math.round(gg/7);bb=Math.round(bb/7);
+    const g=ctx.createRadialGradient(cxB,cyB,0,cxB,cyB,r);
+    g.addColorStop(0,`rgba(${rr},${gg},${bb},${.12*intensity})`);
+    g.addColorStop(.5,`rgba(${rr},${gg},${bb},${.04*intensity})`);
+    g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(cxB,cyB,r,0,Math.PI*2);ctx.fill();
+  }
+
+  function bloop(ts){
+    requestAnimationFrame(bloop);
+    if(!t0)t0=ts;
+    const t=(ts-t0)*.001;
+    ctx.setTransform(DR,0,0,DR,0,0);
+    ctx.fillStyle='#09080c';ctx.fillRect(0,0,W,H);
+    const vg=ctx.createRadialGradient(cxB,cyB,0,cxB,cyB,Math.max(W,H)*.68);
+    vg.addColorStop(0,'transparent');vg.addColorStop(1,'rgba(3,2,6,.74)');
+    ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+
+    const d=dims();
+
+    /* ── INTACT / CRACKING ── */
+    if(state==='intact'||state==='cracking'||state==='retracting'){
+      const ag=ctx.createRadialGradient(d.bcx,d.bcy,0,d.bcx,d.bcy,d.bW);
+      ag.addColorStop(0,'rgba(80,48,120,.06)');ag.addColorStop(1,'transparent');
+      ctx.fillStyle=ag;ctx.fillRect(0,0,W,H);
+      drawGlass(d,crackP);
+      bmols.forEach((m,i)=>{
+        const p=homePos(i);
+        m.x=p.x+Math.sin(t*.68+i*.96)*5.5;m.y=p.y+Math.cos(t*.52+i*1.1)*3.8;
+        const g=ctx.createRadialGradient(m.x,m.y,0,m.x,m.y,m.r*1.65);
+        g.addColorStop(0,`rgba(${m.rr},${m.gg},${m.bb},0.42)`);g.addColorStop(1,'transparent');
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(m.x,m.y,m.r*1.65,0,Math.PI*2);ctx.fill();
+      });
+      if(state==='cracking'){crackP=Math.min(1,crackP+.005);SoundEngine.crack(crackP);if(crackP>=1)doShatter();}
+      if(state==='retracting'){crackP=Math.max(0,crackP-.01);if(crackP<=0){state='intact';SoundEngine.silence();}}
+    }
+
+    /* ── SHATTERED + ART PHASES ── */
+    if(state==='shattered'||state==='art'){
+      if(!shatterT)shatterT=t;
+      const age=t-shatterT;
+      advancePhase(t);
+      const phaseAge=t-phaseT;
+
+      // Draw ambient dust
+      drawDust(t);
+
+      // ── CHAOS PHASE ── shards + free molecules
+      if(artPhase==='chaos'){
+        // Shards
+        shards.forEach(s=>{
+          s.dx+=s.vx;s.dy+=s.vy;s.vy+=.038;s.vx*=.968;s.vy*=.97;s.rot+=s.rv;
+          s.alpha=Math.max(0,1-phaseAge*.35);
+          if(s.alpha<=0)return;
+          const pcx=s.ox+s.dx,pcy=s.oy+s.dy;
+          ctx.save();ctx.translate(pcx,pcy);ctx.rotate(s.rot);
+          ctx.beginPath();
+          ctx.moveTo(s.pts[0][0]-s.ox,s.pts[0][1]-s.oy);
+          ctx.lineTo(s.pts[1][0]-s.ox,s.pts[1][1]-s.oy);
+          ctx.lineTo(s.pts[2][0]-s.ox,s.pts[2][1]-s.oy);
+          ctx.closePath();
+          const sg=ctx.createLinearGradient(-14,-14,14,14);
+          sg.addColorStop(0,`rgba(92,68,135,${s.alpha*.65})`);
+          sg.addColorStop(1,`rgba(200,169,110,${s.alpha*.2})`);
+          ctx.fillStyle=sg;ctx.fill();
+          ctx.strokeStyle=`rgba(200,169,110,${s.alpha*.42})`;ctx.lineWidth=.65;ctx.stroke();
+          ctx.restore();
+        });
+        // Gold burst particles
+        parts.forEach(p=>{
+          p.x+=p.vx;p.y+=p.vy;p.vy+=.026;p.vx*=.967;p.vy*=.967;p.life+=.016;
+          p.alpha=Math.max(0,1-p.life*.58);
+          if(p.alpha>0){ctx.fillStyle=`rgba(200,169,110,${p.alpha})`;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();}
+        });
+        // Free molecules
+        bmols.forEach((m,i)=>{
+          const dx=m.x-mX,dy=m.y-mY,dist=Math.sqrt(dx*dx+dy*dy)||1;
+          if(dist<88){const f=(88-dist)/88*2.6;m.vx+=(dx/dist)*f;m.vy+=(dy/dist)*f;}
+          if(m.x<m.r){m.x=m.r;m.vx*=-.58;}if(m.x>W-m.r){m.x=W-m.r;m.vx*=-.58;}
+          if(m.y<m.r){m.y=m.r;m.vy*=-.58;}if(m.y>H-m.r){m.y=H-m.r;m.vy*=-.62;}
+          m.vx*=.982;m.vy*=.982;m.vy+=.012;m.x+=m.vx;m.y+=m.vy;
+          // Add to trail
+          trails[i].unshift({x:m.x,y:m.y});
+          if(trails[i].length>MAX_TRAIL)trails[i].pop();
+          drawBmol(m,true);
+        });
+        // Ghost outline
+        if(phaseAge<3){bPath(d);ctx.strokeStyle=`rgba(200,169,110,${Math.max(0,.3-phaseAge*.1)})`;ctx.lineWidth=.8;ctx.stroke();}
+      }
+
+      // ── GATHERING PHASE ── molecules slow & drift to center
+      if(artPhase==='gathering'){
+        const prog=Math.min(1,phaseAge/PHASE_TIMES.gathering);
+        const eased=1-(1-prog)**3; // ease out cubic
+        drawCenterGlow(t,eased*.5);
+        bmols.forEach((m,i)=>{
+          // Target: loose cluster near center
+          const a=(i/7)*Math.PI*2;
+          const tr=Math.min(W,H)*.15*(1-eased*.5);
+          const tx=cxB+Math.cos(a+t*.3)*tr;
+          const ty=cyB+Math.sin(a+t*.3)*tr;
+          m.vx+=(tx-m.x)*.02*eased;
+          m.vy+=(ty-m.y)*.02*eased;
+          m.vx*=.94;m.vy*=.94;
+          m.x+=m.vx;m.y+=m.vy;
+          // Trails
+          trails[i].unshift({x:m.x,y:m.y});
+          if(trails[i].length>MAX_TRAIL)trails[i].pop();
+          drawBmol(m,true,1+eased*.3);
+        });
+        drawTrails();
+        // Faint connections start appearing
+        drawConnections(eased*.3,Math.min(W,H)*.5);
+      }
+
+      // ── CONSTELLATION PHASE ── hexagonal formation with connections
+      if(artPhase==='constellation'){
+        const prog=Math.min(1,phaseAge/2); // reach formation in 2s
+        const eased=1-(1-prog)**3;
+        drawCenterGlow(t,.6);
+        bmols.forEach((m,i)=>{
+          const target=getConstellationPos(i,t);
+          m.x+=(target.x-m.x)*.06*Math.max(eased,.3);
+          m.y+=(target.y-m.y)*.06*Math.max(eased,.3);
+          trails[i].unshift({x:m.x,y:m.y});
+          if(trails[i].length>MAX_TRAIL)trails[i].pop();
+          const pulse=1+Math.sin(t*2+i*1.3)*.1;
+          drawBmol(m,true,pulse);
+        });
+        drawTrails();
+        drawConnections(.45,9999);
+        // Draw constellation lines (all pairs from center)
+        ctx.strokeStyle=`rgba(200,169,110,${.12*eased})`;ctx.lineWidth=.4;
+        for(let i=1;i<7;i++){
+          const ni=i%6+1;
+          ctx.beginPath();ctx.moveTo(bmols[i].x,bmols[i].y);ctx.lineTo(bmols[ni<7?ni:1].x,bmols[ni<7?ni:1].y);ctx.stroke();
+        }
+      }
+
+      // ── BLOOM PHASE ── sacred geometry flower
+      if(artPhase==='bloom'){
+        const prog=Math.min(1,phaseAge/2.5);
+        const eased=1-(1-prog)**3;
+        drawCenterGlow(t,.8);
+        drawSacredGeometry(t,eased);
+        bmols.forEach((m,i)=>{
+          const target=getBloomPos(i,t);
+          m.x+=(target.x-m.x)*.08;
+          m.y+=(target.y-m.y)*.08;
+          trails[i].unshift({x:m.x,y:m.y});
+          if(trails[i].length>MAX_TRAIL)trails[i].pop();
+          const pulse=1+Math.sin(t*1.5+m.pulsePhase)*.15;
+          drawBmol(m,false,pulse*1.2);
+        });
+        drawTrails();
+        drawConnections(.3,Math.min(W,H)*.35);
+      }
+
+      // ── SPIRAL PHASE ── golden ratio spiral
+      if(artPhase==='spiral'){
+        const prog=Math.min(1,phaseAge/2);
+        const eased=1-(1-prog)**3;
+        drawCenterGlow(t,.7);
+        drawGoldenSpiral(t,eased);
+        bmols.forEach((m,i)=>{
+          const target=getSpiralPos(i,t);
+          m.x+=(target.x-m.x)*.07;
+          m.y+=(target.y-m.y)*.07;
+          trails[i].unshift({x:m.x,y:m.y});
+          if(trails[i].length>MAX_TRAIL)trails[i].pop();
+          const pulse=1+Math.sin(t*1.8+i*2.2)*.12;
+          drawBmol(m,false,pulse*1.1);
+        });
+        drawTrails();
+        drawConnections(.35,Math.min(W,H)*.4);
+        // Draw spiral dots along the path
+        ctx.fillStyle='rgba(200,169,110,.08)';
+        const sc=Math.min(W,H)*.003;
+        for(let a=0;a<Math.PI*8;a+=.4){
+          const r=sc*Math.pow(PHI,a/(Math.PI*.5));
+          if(r>Math.min(W,H)*.45)break;
+          const x=cxB+Math.cos(a+t*.1)*r;
+          const y=cyB+Math.sin(a+t*.1)*r;
+          ctx.beginPath();ctx.arc(x,y,1.5,0,Math.PI*2);ctx.fill();
+        }
+      }
+
+      // ── BREATHING PHASE ── living art form
+      if(artPhase==='breathing'){
+        const breath=Math.sin(t*.6);
+        drawCenterGlow(t,.5+breath*.2);
+        // Mix sacred geometry and spiral faintly
+        drawSacredGeometry(t,.3+breath*.15);
+        drawGoldenSpiral(t,.15+breath*.08);
+        // Mouse influence
+        const mdx=(mX-cxB)*.0004,mdy=(mY-cyB)*.0004;
+        bmols.forEach((m,i)=>{
+          const target=getBreathingPos(i,t);
+          // Mouse gently pushes the form
+          const tx=target.x+(mX-cxB)*.06;
+          const ty=target.y+(mY-cyB)*.06;
+          m.x+=(tx-m.x)*.06;
+          m.y+=(ty-m.y)*.06;
+          trails[i].unshift({x:m.x,y:m.y});
+          if(trails[i].length>MAX_TRAIL)trails[i].pop();
+          const pulse=1+Math.sin(t*.8+m.pulsePhase)*.2;
+          drawBmol(m,true,pulse*1.3);
+        });
+        drawTrails();
+        drawConnections(.4+breath*.15,Math.min(W,H)*.45);
+        // Emanating rings
+        const ringAge=(t-phaseT)%4;
+        if(ringAge<3){
+          const ringR=Math.min(W,H)*.08+ringAge*Math.min(W,H)*.12;
+          ctx.strokeStyle=`rgba(200,169,110,${Math.max(0,.12-ringAge*.04)})`;
+          ctx.lineWidth=.6;
+          ctx.beginPath();ctx.arc(cxB,cyB,ringR,0,Math.PI*2);ctx.stroke();
+        }
+      }
+
+      // Phase label
+      drawPhaseLabel();
+    }
+
+    /* ── REFORMING ── */
+    if(state==='reforming'){
+      if(!reformT)reformT=t;
+      drawDust(t);
+      const avgDist=bmols.reduce((s,m)=>s+Math.sqrt((m.tx-m.x)**2+(m.ty-m.y)**2),0)/bmols.length;
+      const prog=Math.max(0,1-avgDist/130);
+      bPath(d);
+      const grd=ctx.createLinearGradient(d.x0,0,d.x1,0);
+      grd.addColorStop(0,`rgba(20,13,36,${.96*prog})`);grd.addColorStop(.5,`rgba(8,5,15,${.86*prog})`);grd.addColorStop(1,`rgba(20,13,36,${.96*prog})`);
+      ctx.fillStyle=grd;ctx.fill();
+      bPath(d);ctx.strokeStyle=`rgba(200,169,110,${.4*prog})`;ctx.lineWidth=1.2;ctx.stroke();
+      let allIn=true;
+      bmols.forEach((m,i)=>{
+        const dx=m.tx-m.x,dy=m.ty-m.y,dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist>5)allIn=false;
+        m.vx=dx*.085;m.vy=dy*.085;m.x+=m.vx;m.y+=m.vy;
+        trails[i].unshift({x:m.x,y:m.y});
+        if(trails[i].length>MAX_TRAIL)trails[i].pop();
+        drawBmol(m,dist>28);
+      });
+      drawTrails();
+      drawConnections(.2*(1-prog),Math.min(W,H)*.5);
+      if(allIn){
+        state='intact';crackP=0;parts=[];shards=[];genShards();initBmols();
+        SoundEngine.silence();
+        if(hint){hint.textContent='Hover to crack the seal';hint.classList.remove('active');}
+      }
+    }
+  }
+
+  let bStarted=false;
+  new IntersectionObserver(ee=>ee.forEach(e=>{
+    if(e.isIntersecting&&!bStarted){
+      bStarted=true;resize();initBmols();genShards();
+      if(hint)hint.textContent='Hover to crack the seal';
+      requestAnimationFrame(bloop);
+    }
+  }),{threshold:.08}).observe(C);
+
+  C.addEventListener('mouseenter',()=>{if(state==='intact'||state==='retracting')state='cracking';});
+  C.addEventListener('mouseleave',()=>{if(state==='cracking')state='retracting';mX=cxB;mY=cyB;});
+  C.addEventListener('click',()=>{
+    if(state!=='shattered'&&state!=='reforming'&&state!=='art')doShatter();
+    else if(state==='art'&&artPhase==='breathing')doReform();
+  });
+  C.addEventListener('dblclick',()=>{if(state==='shattered'||state==='art')doReform();});
+  C.addEventListener('mousemove',e=>{const r=C.getBoundingClientRect();mX=e.clientX-r.left;mY=e.clientY-r.top;});
+  C.addEventListener('touchstart',e=>{const r=C.getBoundingClientRect(),tc=e.touches[0];mX=tc.clientX-r.left;mY=tc.clientY-r.top;if(state==='intact'||state==='retracting')state='cracking';e.preventDefault();},{passive:false});
+  C.addEventListener('touchend',e=>{
+    if(state==='cracking')doShatter();
+    else if(state==='art'&&artPhase==='breathing')doReform();
+    e.preventDefault();
+  },{passive:false});
+  C.addEventListener('touchmove',e=>{const r=C.getBoundingClientRect(),tc=e.touches[0];mX=tc.clientX-r.left;mY=tc.clientY-r.top;e.preventDefault();},{passive:false});
+  window.addEventListener('resize',()=>{resize();if(state==='intact')initBmols();});
+})();
+</script>
+</body>
+</html>
