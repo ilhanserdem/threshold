@@ -4,7 +4,7 @@
 
 **SHIFTA 2026 · Creative Computing · Final Project — Data Portrait**
 
-🔗 **[Live Demo](https://KULLANICIADINI-YAZ.github.io/threshold/)** ← *GitHub Pages aktif edince buraya kendi kullanıcı adını yaz*
+🔗 **[Live Demo](https://ilhanserdem.github.io/threshold/)**
 
 ---
 
